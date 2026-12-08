@@ -243,7 +243,7 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
       case 'PENDING':
         return 'bg-amber-100 text-amber-900 border-amber-300';
       case 'APPROVED_AWAITING_PAYMENT':
-        return 'bg-blue-100 text-blue-900 border-blue-300';
+        return 'bg-[#F4E9E3] text-[#B9684D] border-[#E3C8BC]';
       case 'CONFIRMED':
         return 'bg-emerald-100 text-emerald-900 border-emerald-300';
       case 'REJECTED':
@@ -299,7 +299,7 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
           <div className="text-xs font-semibold text-neutral-500 uppercase">Awaiting Payment</div>
-          <div className="text-3xl font-extrabold text-blue-600 mt-2">{awaitingPaymentCount}</div>
+          <div className="text-3xl font-extrabold text-[#B9684D] mt-2">{awaitingPaymentCount}</div>
           <div className="text-[11px] text-neutral-400 mt-1">Held within 48h window</div>
         </div>
 

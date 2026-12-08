@@ -19,7 +19,7 @@ export default async function AdminLayout({
   const session = await getAdminSession();
 
   return (
-    <div className="min-h-full bg-neutral-100 flex flex-col">
+    <div className="min-h-full bg-[#F8F6F1] flex flex-col">
       {session && <AdminNav />}
       <div className="flex-1">{children}</div>
     </div>

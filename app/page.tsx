@@ -72,7 +72,7 @@ const HOMEPAGE_FAQS = [
   },
   {
     q: 'Are double-bookings prevented on popular wedding dates?',
-    a: 'Yes. Venuo enforces atomic database slot locks so once a slot is held or confirmed for an event date, no conflicting booking can reserve that same slot.',
+    a: 'Yes. Venuo enforces strict slot locks so once a slot is held or confirmed for an event date, no conflicting booking can reserve that same slot.',
   },
   {
     q: 'Can I cancel a booking or check my reservation status online?',
@@ -85,6 +85,16 @@ export default async function HomePage() {
     dbService.getHalls(),
     dbService.getLocations(),
   ]);
+
+  const heroVenue =
+    venues.find((v) => v.imageUrl?.includes('shoolin')) ||
+    venues.find((v) => v.imageUrl?.startsWith('/assets/')) ||
+    venues[0];
+  const heroPhoto = heroVenue?.imageUrl
+    ? heroVenue.imageUrl.startsWith('http') || heroVenue.imageUrl.startsWith('/')
+      ? heroVenue.imageUrl
+      : `/${heroVenue.imageUrl}`
+    : '/assets/images/mangalore_maravoor_shoolin_palace.jpg';
 
   const totalCapacity = venues.reduce((acc, v) => acc + v.capacity, 0);
 
@@ -117,7 +127,7 @@ export default async function HomePage() {
   };
 
   return (
-    <div className="bg-white text-[#222222]">
+    <div className="bg-paper text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
@@ -126,151 +136,163 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      {/* Airbnb Hero Banner: Clean, Spacious Canvas with Intentional Typography */}
-      <section className="pt-12 pb-14 px-4 sm:px-6 lg:px-8 border-b border-[#ebebeb]">
-        <div className="max-w-5xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center space-x-2 bg-[#fff0f2] text-[#ff385c] px-4 py-1.5 rounded-full text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Dakshina Kannada Community Venue Network</span>
-          </div>
+      {/* Editorial Stage Hero */}
+      <section className="hero-stage border-b border-rule py-8 lg:py-10">
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-14 items-center">
+            <div className="min-w-0">
+              <h1 className="hero-headline font-bold text-ink">
+                Community halls across Dakshina Kannada
+              </h1>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#222222] leading-[1.12]">
-            Discover & book community halls <br className="hidden sm:inline" />
-            <span className="text-[#ff385c]">across Dakshina Kannada</span>
-          </h1>
+              <p className="hero-lead mt-4">
+                Compare live morning, evening, and full-day slots before requesting your date.
+              </p>
 
-          <p className="text-sm sm:text-base text-[#717171] max-w-2xl mx-auto leading-relaxed">
-            Browse verified auditoriums, samudaya bhavanas, and cultural pavilions across Sullia, Puttur, Bantwal, and Mangalore. Real-time availability, clear pricing, and 48-hour reservation holds.
-          </p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link href="/#venues-section" className="hero-btn-primary text-sm">
+                  Browse {venues.length} venues
+                </Link>
+                <Link href="/availability" className="hero-btn-secondary text-sm">
+                  <Calendar className="w-4 h-4 text-accent" aria-hidden="true" />
+                  <span>Check availability</span>
+                </Link>
+              </div>
 
-          {/* Quick Stats Ticker (Subtle 4-Pill Grid) */}
-          <div className="pt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto text-xs">
-            <div className="p-3.5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] text-center">
-              <div className="text-xl font-bold text-[#222222]">{venues.length} Venues</div>
-              <div className="text-[#717171] mt-0.5 text-[11px]">Dakshina Kannada</div>
+              <dl className="mt-8 pt-6 border-t border-rule grid grid-cols-3 gap-4">
+                <div className="min-w-0">
+                  <dt className="text-xs text-ink-2">Verified halls</dt>
+                  <dd className="num text-xl sm:text-2xl font-bold text-ink mt-1">
+                    {venues.length}
+                  </dd>
+                </div>
+                <div className="min-w-0 pl-4 border-l border-rule">
+                  <dt className="text-xs text-ink-2">Guest capacity</dt>
+                  <dd className="num text-xl sm:text-2xl font-bold text-ink mt-1">
+                    {totalCapacity.toLocaleString('en-IN')}
+                  </dd>
+                </div>
+                <div className="min-w-0 pl-4 border-l border-rule">
+                  <dt className="text-xs text-ink-2">Localities</dt>
+                  <dd className="num text-xl sm:text-2xl font-bold text-ink mt-1">
+                    {locations.length}
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <div className="p-3.5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] text-center">
-              <div className="text-xl font-bold text-[#222222]">4 Regions</div>
-              <div className="text-[#717171] mt-0.5 text-[11px]">Sullia, Puttur, Bantwal, Mangalore</div>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] text-center">
-              <div className="text-xl font-bold text-[#222222]">{totalCapacity.toLocaleString()}</div>
-              <div className="text-[#717171] mt-0.5 text-[11px]">Combined Guest Capacity</div>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] text-center">
-              <div className="text-xl font-bold text-emerald-600">0 Double Bookings</div>
-              <div className="text-[#717171] mt-0.5 text-[11px]">Atomic Slot Locks</div>
+
+            <div className="min-w-0">
+              <figure className="hero-frame m-0">
+                <div
+                  className="relative aspect-[16/10] sm:aspect-[16/11] lg:aspect-[5/4] lg:max-h-[540px] w-full"
+                  data-slot="hero"
+                  data-alt="Verified Dakshina Kannada community auditorium interior prepared for a celebration"
+                >
+                  <img
+                    src={heroPhoto}
+                    alt={
+                      heroVenue
+                        ? `${heroVenue.name} in ${heroVenue.location}`
+                        : 'Verified Dakshina Kannada community auditorium'
+                    }
+                    width={1200}
+                    height={960}
+                    fetchPriority="high"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <figcaption className="border-t border-rule bg-surface px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-sm text-ink truncate">
+                      {heroVenue?.name || 'Dakshina Kannada Auditorium'}
+                    </div>
+                    <div className="text-xs text-ink-2 truncate">
+                      {heroVenue?.location || 'Sullia, Puttur, Bantwal, and Mangalore'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs">
+                    <span className="num font-semibold text-ink">
+                      Up to {(heroVenue?.capacity ?? 1000).toLocaleString('en-IN')} guests
+                    </span>
+                    {heroVenue && (
+                      <Link
+                        href={`/venues/${heroVenue.id}`}
+                        className="font-semibold text-accent underline underline-offset-4 hover:text-accent-hover transition-colors whitespace-nowrap"
+                      >
+                        Inspect venue
+                      </Link>
+                    )}
+                  </div>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Browse & Explore Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
         <div>
           <div className="mb-8">
-            <h2 className="text-2xl font-bold tracking-tight text-[#222222]">
+            <h2 className="text-2xl font-bold tracking-tight text-ink">
               Explore Community Venues in Dakshina Kannada
             </h2>
-            <p className="text-xs sm:text-sm text-[#717171] mt-1">
-              Browse by region (Sullia, Puttur, Bantwal, Mangalore), guest capacity, and date availability.
+            <p className="text-xs sm:text-sm text-ink-2 mt-1">
+              Filter by region (Sullia, Puttur, Bantwal, Mangalore), guest capacity, and date availability.
             </p>
           </div>
 
           <VenuesExplorer venues={venues} locations={locations} />
         </div>
 
-        {/* Airbnb Guest Favorite Award Lockup (Signature Component) */}
-        <section className="bg-[#f7f7f7] rounded-3xl p-8 sm:p-14 border border-[#ebebeb] text-center max-w-4xl mx-auto space-y-6">
-          <div className="flex items-center justify-center space-x-4">
-            {/* Left Laurel Wreath SVG */}
-            <svg className="w-10 h-14 text-[#222222]" viewBox="0 0 40 56" fill="currentColor">
-              <path d="M18 4C14 12 10 24 12 36C8 30 6 22 8 14C5 22 5 32 10 40C6 36 4 30 5 24C3 32 5 42 12 48C8 46 6 42 6 36C6 44 12 50 18 52C16 46 16 38 18 30C16 38 18 46 22 50C20 42 22 32 26 24C24 32 26 40 30 46C28 36 30 26 36 18C32 26 32 36 36 42C34 30 36 18 40 10C36 18 34 28 36 36C34 22 32 10 18 4Z" />
-            </svg>
-
-            <div className="space-y-1">
-              <div className="text-5xl font-black tracking-tight text-[#222222]">4.94</div>
-              <div className="flex justify-center text-[#222222] space-x-0.5">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-[#222222]" />
-                ))}
-              </div>
-            </div>
-
-            {/* Right Laurel Wreath SVG */}
-            <svg className="w-10 h-14 text-[#222222] scale-x-[-1]" viewBox="0 0 40 56" fill="currentColor">
-              <path d="M18 4C14 12 10 24 12 36C8 30 6 22 8 14C5 22 5 32 10 40C6 36 4 30 5 24C3 32 5 42 12 48C8 46 6 42 6 36C6 44 12 50 18 52C16 46 16 38 18 30C16 38 18 46 22 50C20 42 22 32 26 24C24 32 26 40 30 46C28 36 30 26 36 18C32 26 32 36 36 42C34 30 36 18 40 10C36 18 34 28 36 36C34 22 32 10 18 4Z" />
-            </svg>
-          </div>
-
-          <div className="space-y-2 max-w-xl mx-auto">
-            <h3 className="text-xl font-bold tracking-tight text-[#222222]">
-              Guest Favorite Community Venues
+        {/* Simple 4-Step Booking Guide */}
+        <section className="space-y-6 pt-6 border-t border-rule">
+          <div>
+            <h3 className="text-2xl font-bold text-ink">
+              How booking works
             </h3>
-            <p className="text-xs sm:text-sm text-[#717171] leading-relaxed">
-              Venues awarded Guest Favorite status are the top 5% of community halls across India based on host responsiveness, verified amenities, cleanliness, and punctual slot handover.
+            <p className="text-xs sm:text-sm text-ink-2 mt-1">
+              Straightforward online booking with clear slot tariffs and advance payment protection.
             </p>
           </div>
 
-          <div className="pt-2 flex justify-center gap-3">
-            <Link
-              href="/availability"
-              className="inline-flex items-center space-x-2 bg-[#222222] hover:bg-black text-white text-xs font-semibold px-6 py-3 rounded-full transition-all"
-            >
-              <Calendar className="w-4 h-4 text-[#ff385c]" />
-              <span>Check Live Calendar Availability</span>
-            </Link>
-          </div>
-        </section>
-
-        {/* 4-Step Reservation Architecture */}
-        <section className="space-y-8">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#ff385c]">
-              Reservation Blueprint
-            </span>
-            <h3 className="text-2xl font-bold text-[#222222] mt-1">
-              How booking a hall works
-            </h3>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-white border border-[#ebebeb] space-y-3 airbnb-card-hover">
-              <div className="w-8 h-8 rounded-full bg-[#f7f7f7] border border-[#dddddd] text-[#222222] font-bold text-xs flex items-center justify-center">
+            <div className="p-6 rounded-2xl bg-surface border border-rule space-y-3 airbnb-card-hover">
+              <div className="w-8 h-8 rounded-full bg-paper-2 text-ink font-bold text-xs flex items-center justify-center">
                 1
               </div>
-              <h4 className="font-semibold text-[#222222] text-sm">Pick Venue & Slot</h4>
-              <p className="text-xs text-[#717171] leading-relaxed">
+              <h4 className="font-semibold text-ink text-sm">Pick Venue &amp; Slot</h4>
+              <p className="text-xs text-ink-2 leading-relaxed">
                 Filter across Sullia, Puttur, Bantwal, and Mangalore, choose morning, evening, or full-day slots, and review transparent tariffs.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-[#ebebeb] space-y-3 airbnb-card-hover">
-              <div className="w-8 h-8 rounded-full bg-[#f7f7f7] border border-[#dddddd] text-[#222222] font-bold text-xs flex items-center justify-center">
+            <div className="p-6 rounded-2xl bg-surface border border-rule space-y-3 airbnb-card-hover">
+              <div className="w-8 h-8 rounded-full bg-paper-2 text-ink font-bold text-xs flex items-center justify-center">
                 2
               </div>
-              <h4 className="font-semibold text-[#222222] text-sm">Submit Online Request</h4>
-              <p className="text-xs text-[#717171] leading-relaxed">
+              <h4 className="font-semibold text-ink text-sm">Submit Online Request</h4>
+              <p className="text-xs text-ink-2 leading-relaxed">
                 Enter event details, expected guest count, and contact information with ₹0 upfront payment. Instant booking reference generated.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-[#ebebeb] space-y-3 airbnb-card-hover">
-              <div className="w-8 h-8 rounded-full bg-[#f7f7f7] border border-[#dddddd] text-[#222222] font-bold text-xs flex items-center justify-center">
+            <div className="p-6 rounded-2xl bg-surface border border-rule space-y-3 airbnb-card-hover">
+              <div className="w-8 h-8 rounded-full bg-paper-2 text-ink font-bold text-xs flex items-center justify-center">
                 3
               </div>
-              <h4 className="font-semibold text-[#222222] text-sm">Officer Review & 48h Hold</h4>
-              <p className="text-xs text-[#717171] leading-relaxed">
+              <h4 className="font-semibold text-ink text-sm">Officer Review &amp; 48h Hold</h4>
+              <p className="text-xs text-ink-2 leading-relaxed">
                 The hall authority reviews event purpose and grants approval, locking the slot with an exclusive 48-hour advance payment hold window.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-[#ebebeb] space-y-3 airbnb-card-hover">
-              <div className="w-8 h-8 rounded-full bg-[#f7f7f7] border border-[#dddddd] text-[#222222] font-bold text-xs flex items-center justify-center">
+            <div className="p-6 rounded-2xl bg-surface border border-rule space-y-3 airbnb-card-hover">
+              <div className="w-8 h-8 rounded-full bg-paper-2 text-ink font-bold text-xs flex items-center justify-center">
                 4
               </div>
-              <h4 className="font-semibold text-[#222222] text-sm">Pay Advance & Confirm</h4>
-              <p className="text-xs text-[#717171] leading-relaxed">
+              <h4 className="font-semibold text-ink text-sm">Pay Advance &amp; Confirm</h4>
+              <p className="text-xs text-ink-2 leading-relaxed">
                 Complete the venue advance payment securely via Razorpay to receive an official booking confirmation and printable receipt.
               </p>
             </div>
@@ -278,92 +300,86 @@ export default async function HomePage() {
         </section>
 
         {/* Quick Tracking Strip */}
-        <section className="bg-white rounded-3xl p-8 border border-[#ebebeb] airbnb-card-shadow flex flex-col md:flex-row justify-between items-center gap-6">
+        <section className="bg-surface rounded-3xl p-8 border border-rule airbnb-card-shadow flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff385c]">
-              Already reserved a date?
-            </span>
-            <h3 className="text-xl font-bold text-[#222222]">
-              Track your reservation status & pay advance
+            <h3 className="text-xl font-bold text-ink">
+              Track your reservation status &amp; pay advance
             </h3>
-            <p className="text-xs text-[#717171]">
-              Use your reference code (e.g. DK-20261028-101) to verify committee approval and payment timers.
+            <p className="text-xs text-ink-2">
+              Enter your booking reference (e.g. DK-20261028-101) to check approval status and hold timers.
             </p>
           </div>
 
           <Link
             href="/status"
-            className="shrink-0 px-6 py-3 rounded-full bg-[#222222] hover:bg-black text-white text-xs font-semibold transition-colors flex items-center space-x-2"
+            className="shrink-0 px-6 py-3 rounded-full bg-ink hover:bg-charcoal text-paper text-xs font-semibold transition-colors flex items-center space-x-2"
           >
-            <Search className="w-4 h-4 text-[#ff385c]" />
+            <Search className="w-4 h-4 text-accent" aria-hidden="true" />
             <span>Track Booking Status</span>
           </Link>
         </section>
 
         {/* Frequently Asked Questions (SEO + User Clarity) */}
-        <section className="space-y-6 pt-6 border-t border-[#ebebeb]">
+        <section className="space-y-6 pt-6 border-t border-rule">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#ff385c]">
-              Booking Answers
-            </span>
-            <h3 className="text-xl font-bold text-[#222222] mt-1">
-              Frequently Asked Questions
+            <h3 className="text-xl font-bold text-ink">
+              Frequently asked questions
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {HOMEPAGE_FAQS.map((item) => (
-              <div key={item.q} className="p-5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] space-y-1.5">
-                <h4 className="font-semibold text-sm text-[#222222]">{item.q}</h4>
-                <p className="text-xs text-[#717171] leading-relaxed">{item.a}</p>
+              <div key={item.q} className="p-5 rounded-2xl bg-paper-2/60 border border-rule space-y-1.5">
+                <h4 className="font-semibold text-sm text-ink">{item.q}</h4>
+                <p className="text-xs text-ink-2 leading-relaxed">{item.a}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Regional Search Directory */}
-        <section className="space-y-6 pt-6 border-t border-[#ebebeb]">
+        <section className="space-y-6 pt-6 border-t border-rule">
           <div>
-            <h3 className="text-xl font-bold text-[#222222]">
+            <h3 className="text-xl font-bold text-ink">
               Popular community venue hubs in Dakshina Kannada
             </h3>
-            <p className="text-xs text-[#717171] mt-0.5">
+            <p className="text-xs text-ink-2 mt-0.5">
               Verified samudaya bhavanas, kalyana mantapas, and auditoriums by locality.
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-xs">
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Navoor &amp; Aletty, Sullia</div>
-              <div className="text-[#717171] text-[11px]">Grand Wedding Auditoriums</div>
+              <div className="font-semibold text-ink">Navoor &amp; Aletty, Sullia</div>
+              <div className="text-ink-2 text-[11px]">Grand Wedding Auditoriums</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Tenkila &amp; Bannur, Puttur</div>
-              <div className="text-[#717171] text-[11px]">Modern Samudaya Bhavanas</div>
+              <div className="font-semibold text-ink">Tenkila &amp; Bannur, Puttur</div>
+              <div className="text-ink-2 text-[11px]">Modern Samudaya Bhavanas</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Mani &amp; Neralkatte, Bantwal</div>
-              <div className="text-[#717171] text-[11px]">Highway Garden &amp; Banquet Halls</div>
+              <div className="font-semibold text-ink">Mani &amp; Neralkatte, Bantwal</div>
+              <div className="text-ink-2 text-[11px]">Highway Garden &amp; Banquet Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Panemangalore</div>
-              <div className="text-[#717171] text-[11px]">Accessible Multi-Event Halls</div>
+              <div className="font-semibold text-ink">Panemangalore</div>
+              <div className="text-ink-2 text-[11px]">Accessible Multi-Event Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Adyar &amp; Sahyadri, Mangalore</div>
-              <div className="text-[#717171] text-[11px]">Air-Conditioned Convention Halls</div>
+              <div className="font-semibold text-ink">Adyar &amp; Sahyadri, Mangalore</div>
+              <div className="text-ink-2 text-[11px]">Air-Conditioned Convention Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Maravoor &amp; Bajpe, Mangalore</div>
-              <div className="text-[#717171] text-[11px]">Airport Corridor Reception Venues</div>
+              <div className="font-semibold text-ink">Maravoor &amp; Bajpe, Mangalore</div>
+              <div className="text-ink-2 text-[11px]">Airport Corridor Reception Venues</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Netlamudnur</div>
-              <div className="text-[#717171] text-[11px]">Outdoor Lawns &amp; Mandapams</div>
+              <div className="font-semibold text-ink">Netlamudnur</div>
+              <div className="text-ink-2 text-[11px]">Outdoor Lawns &amp; Mandapams</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Dakshina Kannada</div>
-              <div className="text-[#717171] text-[11px]">Live Slot Calendar &amp; Online Holds</div>
+              <div className="font-semibold text-ink">Dakshina Kannada</div>
+              <div className="text-ink-2 text-[11px]">Live Slot Calendar &amp; Online Holds</div>
             </div>
           </div>
         </section>

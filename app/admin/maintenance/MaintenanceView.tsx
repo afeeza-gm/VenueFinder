@@ -270,7 +270,7 @@ export default function MaintenanceView({
                         </div>
                       </div>
 
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8E1D6] text-[#252522] border border-[#D6CEC0]">
                         {m.status}
                       </span>
                     </div>

@@ -146,8 +146,8 @@ export default function ImageUploader({
           onClick={() => !isUploading && fileInputRef.current?.click()}
           className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer ${
             isUploading
-              ? 'border-[#ff385c] bg-[#fff0f2]/50 cursor-wait'
-              : 'border-neutral-200 hover:border-[#ff385c] bg-[#f7f7f7]/60 hover:bg-[#fff0f2]/20'
+              ? 'border-[#B9684D] bg-[#F4E9E3]/60 cursor-wait'
+              : 'border-[#D6CEC0] hover:border-[#B9684D] bg-[#F8F6F1]/80 hover:bg-[#F4E9E3]/30'
           }`}
         >
           <input
@@ -162,7 +162,7 @@ export default function ImageUploader({
           <div className="flex flex-col items-center justify-center space-y-2">
             {isUploading ? (
               <>
-                <Loader2 className="w-8 h-8 text-[#ff385c] animate-spin" />
+                <Loader2 className="w-8 h-8 text-[#B9684D] animate-spin" />
                 <div className="text-xs font-semibold text-neutral-800">
                   Uploading to Cloudinary CDN...
                 </div>
@@ -172,11 +172,11 @@ export default function ImageUploader({
               </>
             ) : (
               <>
-                <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-neutral-200 flex items-center justify-center text-[#ff385c]">
+                <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-[#E8E1D6] flex items-center justify-center text-[#B9684D]">
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="font-semibold text-neutral-800 text-xs text-[#ff385c] hover:underline">
+                  <span className="font-semibold text-xs text-[#B9684D] hover:underline">
                     Click to select photo
                   </span>{' '}
                   <span className="text-neutral-500 text-xs">or drag and drop</span>
@@ -196,7 +196,7 @@ export default function ImageUploader({
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="https://images.unsplash.com/... or https://res.cloudinary.com/..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#ff385c] bg-white"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#D6CEC0] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#B9684D] bg-white"
             />
             <Link2 className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
           </div>
@@ -229,14 +229,14 @@ export default function ImageUploader({
               className="w-full h-full object-cover"
               onError={() => setError('Could not load image from this URL. Please verify the link or upload a new photo.')}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
+            <div className="absolute inset-0 bg-[#252522]/35 pointer-events-none" />
           </div>
 
           {/* Badges & Actions Overlay */}
           <div className="absolute top-3 left-3 flex items-center space-x-2">
             {isCloudinary ? (
               <span className="inline-flex items-center space-x-1 bg-black/70 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full border border-white/20">
-                <Sparkles className="w-3 h-3 text-[#ff385c]" />
+                <Sparkles className="w-3 h-3 text-[#B9684D]" />
                 <span>Cloudinary CDN</span>
               </span>
             ) : (

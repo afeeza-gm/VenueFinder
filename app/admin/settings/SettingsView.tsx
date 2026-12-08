@@ -482,7 +482,7 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                       setVendorAdvances((prev) => ({ ...prev, [vendor.id]: e.target.value }))
                     }
                     aria-label={`Advance percentage for ${vendor.name}`}
-                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-[#ff385c] focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-[#B9684D] focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 

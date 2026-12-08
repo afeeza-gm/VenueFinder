@@ -296,7 +296,7 @@ export default function EditVenueView({ venue }: EditVenueViewProps) {
                     type="button"
                     key={item.label}
                     onClick={() => setLocation(item.val)}
-                    className="text-[10px] text-[#ff385c] hover:text-[#e00b41] bg-[#fff0f2] px-1.5 py-0.5 rounded font-medium"
+                    className="text-[10px] text-[#B9684D] hover:text-[#A1573F] bg-[#F4E9E3] px-1.5 py-0.5 rounded font-medium"
                   >
                     {item.label}
                   </button>
@@ -388,7 +388,7 @@ export default function EditVenueView({ venue }: EditVenueViewProps) {
                 required
                 value={advancePercentage}
                 onChange={(e) => setAdvancePercentage(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-[#ff385c] focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-[#B9684D] focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
               <span className="text-[10px] text-neutral-400 mt-1 block">
                 Percentage of slot tariff collected online upon approval (e.g. 25%).

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       'Discover and book verified community halls, marriage mandapams, and cultural auditoriums across Dakshina Kannada with real-time slot availability.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#ff385c',
+    background_color: '#F8F6F1',
+    theme_color: '#B9684D',
     categories: ['lifestyle', 'events', 'business'],
     icons: [
       {

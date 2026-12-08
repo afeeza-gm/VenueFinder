@@ -209,7 +209,7 @@ export default function PaymentsView({
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
           <div className="text-xs font-semibold text-neutral-500 uppercase">Refunds Processed</div>
-          <div className="text-3xl font-extrabold text-purple-600 mt-2">
+          <div className="text-3xl font-extrabold text-[#B9684D] mt-2">
             ₹{(totalRefundedPaise / 100).toLocaleString('en-IN')}
           </div>
           <div className="text-[11px] text-neutral-400 mt-1">Returned to applicants</div>
@@ -225,7 +225,7 @@ export default function PaymentsView({
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
           <div className="text-xs font-semibold text-neutral-500 uppercase">Completed Payments</div>
-          <div className="text-3xl font-extrabold text-blue-600 mt-2">{completedCount}</div>
+          <div className="text-3xl font-extrabold text-[#777B60] mt-2">{completedCount}</div>
           <div className="text-[11px] text-neutral-400 mt-1">{payments.length} total transaction records</div>
         </div>
       </div>
@@ -295,7 +295,7 @@ export default function PaymentsView({
                             p.status === 'PAID'
                               ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                               : p.status === 'REFUNDED'
-                              ? 'bg-purple-100 text-purple-800 border-purple-300'
+                              ? 'bg-[#F4E9E3] text-[#8E4A34] border-[#E3C8BC]'
                               : p.status === 'FAILED'
                               ? 'bg-red-100 text-red-800 border-red-300'
                               : 'bg-neutral-100 text-neutral-700 border-neutral-300'

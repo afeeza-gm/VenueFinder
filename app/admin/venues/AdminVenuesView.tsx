@@ -290,7 +290,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     </div>
                     <div>
                       <span className="text-neutral-400 block">Advance</span>
-                      <strong className="text-[#ff385c]">{venue.advancePercentage ?? 25}%</strong>
+                      <strong className="text-[#B9684D]">{venue.advancePercentage ?? 25}%</strong>
                     </div>
                     <div>
                       <span className="text-neutral-400 block">Deposit</span>
@@ -359,7 +359,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                               step="0.01"
                               value={advanceInput}
                               onChange={(e) => setAdvanceInput(e.target.value)}
-                              className="w-full px-2 py-1 text-xs font-bold text-[#ff385c] bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                              className="w-full px-2 py-1 text-xs font-bold text-[#B9684D] bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
                             />
                           </div>
                           <div>

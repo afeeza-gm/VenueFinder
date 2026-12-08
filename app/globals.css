@@ -1,48 +1,109 @@
+/* Hallmark · shape: Marquee Hero · genre: editorial · theme: brand · redesign: full
+ * paper: oklch(97.33% 0.0070 88.6) · accent: oklch(60.33% 0.1114 39.1) · display: Plus Jakarta Sans · body: Figtree · hero: Stage · nav: edge · footer: mast · signature: architectural plate over featured Dakshina Kannada auditorium photo with tabular hall ledger
+ * axes: light/grotesk-sans/terracotta · posture: Restrained · contrast: pass · fold: pass · draw: ddbea7 · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, shared earthy palette across site; resolved with an asymmetric editorial stage featuring real Dakshina Kannada hall photography and hairline ledger */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-@theme {
-  --color-rausch: #ff385c;
-  --color-rausch-hover: #e00b41;
-  --color-rausch-light: #fff0f2;
-  --color-ink: #222222;
-  --color-charcoal: #3f3f3f;
-  --color-ash: #717171;
-  --color-cloud: #f7f7f7;
-  --color-hairline: #ebebeb;
-  --color-hairline-dark: #dddddd;
+@theme inline {
+  --font-sans: var(--font-sans), "Figtree", system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-sans), "Figtree", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #222222;
+/* Editorial Stage Hero */
+.hero-stage {
+  min-height: clamp(540px, 76dvh, 720px);
+  display: flex;
+  align-items: center;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
+.hero-headline {
+  font-size: var(--hm-text-display);
+  line-height: 1.04;
+  letter-spacing: var(--tracking-display);
+  max-width: 15ch;
+  text-wrap: balance;
 }
 
-/* Airbnb subtle elevation tokens */
+.hero-lead {
+  font-size: var(--hm-text-lead);
+  line-height: 1.48;
+  max-width: 38ch;
+  color: var(--color-ink-2);
+}
+
+.hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-accent-fill);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--dur-short) var(--hm-ease-out), transform var(--dur-micro) var(--hm-ease-out);
+}
+
+.hero-btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.hero-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 48px;
+  padding-inline: var(--space-lg);
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--dur-short) var(--hm-ease-out), border-color var(--dur-short) var(--hm-ease-out);
+}
+
+.hero-btn-secondary:hover {
+  background: var(--color-paper-3);
+  border-color: var(--color-ink);
+}
+
+.hero-frame {
+  border: var(--rule-hair) solid var(--color-rule-strong);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-paper-3);
+}
+
+/* Warm earthy card elevation */
 .airbnb-card-shadow {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-card);
 }
 
 .airbnb-card-hover {
-  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--dur-short) var(--hm-ease-out), box-shadow var(--dur-short) var(--hm-ease-out);
 }
 
 .airbnb-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .airbnb-search-shadow {
-  box-shadow: 0 3px 12px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-search);
 }
 
 .airbnb-sticky-shadow {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-sticky);
 }
-

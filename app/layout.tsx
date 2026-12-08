@@ -1,17 +1,26 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, Figtree, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: '--font-display',
   subsets: ['latin'],
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const figtree = Figtree({
+  variable: '--font-sans',
   subsets: ['latin'],
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: '--font-mono',
+  weight: ['400', '500', '600'],
+  subsets: ['latin'],
+  display: 'swap',
 });
 
 const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
@@ -136,7 +145,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${figtree.variable} ${plusJakarta.variable} ${ibmPlexMono.variable} h-full antialiased`}
+    >
       <head>
         <script
           type="application/ld+json"
@@ -147,7 +159,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-[#222222] selection:bg-[#fff0f2] selection:text-[#ff385c]">
+      <body className="min-h-full flex flex-col bg-paper text-ink font-sans selection:bg-accent-soft selection:text-accent">
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
