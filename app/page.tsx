@@ -22,11 +22,63 @@ import {
 export const metadata: Metadata = {
   title: 'Community Halls & Marriage Auditoriums in Dakshina Kannada',
   description:
-    'Browse verified community halls, samudaya bhavanas, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore. Real-time availability calendar, transparent pricing, and instant 48-hour slot reservations.',
+    'Browse verified community halls, samudaya bhavanas, and wedding auditoriums in Sullia, Puttur, Bantwal, and Mangalore. Check real-time slot availability and reserve online with zero double-bookings.',
+  keywords: [
+    'community halls dakshina kannada',
+    'marriage halls sullia',
+    'kalyana mantapa puttur',
+    'wedding auditoriums mangalore',
+    'samudaya bhavana bantwal',
+    'online hall booking karnataka',
+    'venuo',
+  ],
   alternates: {
     canonical: '/',
   },
+  openGraph: {
+    title: 'Venuo: Community Halls & Marriage Auditoriums in Dakshina Kannada',
+    description:
+      'Browse verified community halls, samudaya bhavanas, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore with live slot availability.',
+    url: '/',
+    siteName: 'Venuo',
+    locale: 'en_IN',
+    type: 'website',
+    images: [
+      {
+        url: '/assets/images/sullia_navoor_ansariya_auditorium.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Venuo Community Halls & Marriage Auditoriums in Dakshina Kannada',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Venuo: Community Halls & Marriage Auditoriums in Dakshina Kannada',
+    description:
+      'Check live slot availability and book community halls in Sullia, Puttur, Bantwal, and Mangalore.',
+    images: ['/assets/images/sullia_navoor_ansariya_auditorium.jpg'],
+  },
 };
+
+const HOMEPAGE_FAQS = [
+  {
+    q: 'How do I book a community hall or marriage auditorium on Venuo?',
+    a: 'Select a verified venue in Sullia, Puttur, Bantwal, or Mangalore, check real-time morning, evening, or full-day slot availability, and submit a booking request with zero upfront charge.',
+  },
+  {
+    q: 'How does the 48-hour slot hold and advance payment work?',
+    a: 'Once the hall administrator reviews and approves your request, your date and slot are locked for 48 hours while you complete the configured advance payment online via Razorpay.',
+  },
+  {
+    q: 'Are double-bookings prevented on popular wedding dates?',
+    a: 'Yes. Venuo enforces atomic database slot locks so once a slot is held or confirmed for an event date, no conflicting booking can reserve that same slot.',
+  },
+  {
+    q: 'Can I cancel a booking or check my reservation status online?',
+    a: 'Yes. Visit the Track Booking Status page with your booking reference and phone number to monitor approval status, pay your advance, or cancel under the venue refund policy.',
+  },
+];
 
 export default async function HomePage() {
   const [venues, locations] = await Promise.all([
@@ -36,12 +88,13 @@ export default async function HomePage() {
 
   const totalCapacity = venues.reduce((acc, v) => acc + v.capacity, 0);
 
-  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://venuefinder.in';
+  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
   const itemListJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'Verified Community Venues & Auditoriums in Dakshina Kannada',
     description: 'Community halls, wedding mandapams, and auditoriums across Sullia, Puttur, Bantwal, and Mangalore.',
+    numberOfItems: venues.length,
     itemListElement: venues.map((venue, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -50,11 +103,28 @@ export default async function HomePage() {
     })),
   };
 
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: HOMEPAGE_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <div className="bg-white text-[#222222]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
       {/* Airbnb Hero Banner: Clean, Spacious Canvas with Intentional Typography */}
       <section className="pt-12 pb-14 px-4 sm:px-6 lg:px-8 border-b border-[#ebebeb]">
@@ -171,7 +241,7 @@ export default async function HomePage() {
               </div>
               <h4 className="font-semibold text-[#222222] text-sm">Pick Venue & Slot</h4>
               <p className="text-xs text-[#717171] leading-relaxed">
-                Filter by neighborhood (Malleshwaram, Jayanagar, Whitefield), choose standard morning, evening, or full-day slots, and review transparent tariffs.
+                Filter across Sullia, Puttur, Bantwal, and Mangalore, choose morning, evening, or full-day slots, and review transparent tariffs.
               </p>
             </div>
 
@@ -201,7 +271,7 @@ export default async function HomePage() {
               </div>
               <h4 className="font-semibold text-[#222222] text-sm">Pay Advance & Confirm</h4>
               <p className="text-xs text-[#717171] leading-relaxed">
-                Complete the 25% advance payment securely via Razorpay to receive an official booking confirmation and printable receipt.
+                Complete the venue advance payment securely via Razorpay to receive an official booking confirmation and printable receipt.
               </p>
             </div>
           </div>
@@ -217,7 +287,7 @@ export default async function HomePage() {
               Track your reservation status & pay advance
             </h3>
             <p className="text-xs text-[#717171]">
-              Use your reference code (e.g. CHMS-20261028-101) to verify committee approval and payment timers.
+              Use your reference code (e.g. DK-20261028-101) to verify committee approval and payment timers.
             </p>
           </div>
 
@@ -230,65 +300,70 @@ export default async function HomePage() {
           </Link>
         </section>
 
-        {/* Airbnb Inspiration Grid (Signature Component) */}
+        {/* Frequently Asked Questions (SEO + User Clarity) */}
+        <section className="space-y-6 pt-6 border-t border-[#ebebeb]">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#ff385c]">
+              Booking Answers
+            </span>
+            <h3 className="text-xl font-bold text-[#222222] mt-1">
+              Frequently Asked Questions
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {HOMEPAGE_FAQS.map((item) => (
+              <div key={item.q} className="p-5 rounded-2xl bg-[#f7f7f7] border border-[#ebebeb] space-y-1.5">
+                <h4 className="font-semibold text-sm text-[#222222]">{item.q}</h4>
+                <p className="text-xs text-[#717171] leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Regional Search Directory */}
         <section className="space-y-6 pt-6 border-t border-[#ebebeb]">
           <div>
             <h3 className="text-xl font-bold text-[#222222]">
-              Inspiration for community events in Bengaluru
+              Popular community venue hubs in Dakshina Kannada
             </h3>
             <p className="text-xs text-[#717171] mt-0.5">
-              Popular community hall searches and event types across the city.
+              Verified samudaya bhavanas, kalyana mantapas, and auditoriums by locality.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-xs">
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Malleshwaram</div>
-              <div className="text-[#717171] text-[11px]">Traditional Kalyana Mandapams</div>
+              <div className="font-semibold text-[#222222]">Navoor &amp; Aletty, Sullia</div>
+              <div className="text-[#717171] text-[11px]">Grand Wedding Auditoriums</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Jayanagar</div>
-              <div className="text-[#717171] text-[11px]">Heritage Cultural Halls</div>
+              <div className="font-semibold text-[#222222]">Tenkila &amp; Bannur, Puttur</div>
+              <div className="text-[#717171] text-[11px]">Modern Samudaya Bhavanas</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Indiranagar</div>
-              <div className="text-[#717171] text-[11px]">Boutique Party Pavilions</div>
+              <div className="font-semibold text-[#222222]">Mani &amp; Neralkatte, Bantwal</div>
+              <div className="text-[#717171] text-[11px]">Highway Garden &amp; Banquet Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Koramangala</div>
-              <div className="text-[#717171] text-[11px]">Modern Banquet Suites</div>
+              <div className="font-semibold text-[#222222]">Panemangalore</div>
+              <div className="text-[#717171] text-[11px]">Accessible Multi-Event Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Basavanagudi</div>
-              <div className="text-[#717171] text-[11px]">Temple Adjacent Halls</div>
+              <div className="font-semibold text-[#222222]">Adyar &amp; Sahyadri, Mangalore</div>
+              <div className="text-[#717171] text-[11px]">Air-Conditioned Convention Halls</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Whitefield</div>
-              <div className="text-[#717171] text-[11px]">Spacious Reception Lawns</div>
+              <div className="font-semibold text-[#222222]">Maravoor &amp; Bajpe, Mangalore</div>
+              <div className="text-[#717171] text-[11px]">Airport Corridor Reception Venues</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Rajajinagar</div>
-              <div className="text-[#717171] text-[11px]">Civic Community Centres</div>
+              <div className="font-semibold text-[#222222]">Netlamudnur</div>
+              <div className="text-[#717171] text-[11px]">Outdoor Lawns &amp; Mandapams</div>
             </div>
             <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">HSR Layout</div>
-              <div className="text-[#717171] text-[11px]">Corporate & Seminar Spaces</div>
-            </div>
-            <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Hebbal</div>
-              <div className="text-[#717171] text-[11px]">Lakefront Banquet Halls</div>
-            </div>
-            <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Banashankari</div>
-              <div className="text-[#717171] text-[11px]">Grand Wedding Mandapams</div>
-            </div>
-            <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">Frazer Town</div>
-              <div className="text-[#717171] text-[11px]">Community Social Halls</div>
-            </div>
-            <div className="space-y-0.5">
-              <div className="font-semibold text-[#222222]">BTM Layout</div>
-              <div className="text-[#717171] text-[11px]">Celebration & Sangeet Venues</div>
+              <div className="font-semibold text-[#222222]">Dakshina Kannada</div>
+              <div className="text-[#717171] text-[11px]">Live Slot Calendar &amp; Online Holds</div>
             </div>
           </div>
         </section>

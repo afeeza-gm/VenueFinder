@@ -8,13 +8,13 @@ export default function Footer() {
         {/* Top Directory Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-10 border-b border-[#ebebeb]">
           <div className="space-y-3">
-            <h4 className="font-semibold text-[#222222]">Explore Localities</h4>
+            <h4 className="font-semibold text-[#222222]">Explore Regions</h4>
             <ul className="space-y-2 text-[#717171]">
-              <li><Link href="/#venues-section" className="hover:underline">Malleshwaram Mandapams</Link></li>
-              <li><Link href="/#venues-section" className="hover:underline">Jayanagar Community Halls</Link></li>
-              <li><Link href="/#venues-section" className="hover:underline">Indiranagar Event Pavilions</Link></li>
-              <li><Link href="/#venues-section" className="hover:underline">Koramangala Banquet Spaces</Link></li>
-              <li><Link href="/#venues-section" className="hover:underline">Whitefield Wedding Lawns</Link></li>
+              <li><Link href="/#venues-section" className="hover:underline">Sullia Community Auditoriums</Link></li>
+              <li><Link href="/#venues-section" className="hover:underline">Puttur Samudaya Bhavanas</Link></li>
+              <li><Link href="/#venues-section" className="hover:underline">Bantwal &amp; Mani Highway Halls</Link></li>
+              <li><Link href="/#venues-section" className="hover:underline">Mangalore Wedding Mandapams</Link></li>
+              <li><Link href="/availability" className="hover:underline">Dakshina Kannada Venue Calendar</Link></li>
             </ul>
           </div>
 
@@ -41,9 +41,16 @@ export default function Footer() {
           </div>
 
           <div className="space-y-3">
-            <h4 className="font-semibold text-[#222222]">VenueFinder Network</h4>
+            <div className="flex items-center space-x-2">
+              <img
+                src="/logo.webp"
+                alt="Venuo logo"
+                className="w-7 h-7 rounded-lg object-contain bg-white border border-[#ebebeb] p-0.5"
+              />
+              <h4 className="font-semibold text-[#222222]">Venuo Network</h4>
+            </div>
             <p className="text-[#717171] leading-relaxed">
-              Bengaluru's official community hall reservation system. Preventing double-bookings through atomic transactional locks and supporting instant advance payments via Razorpay.
+              Dakshina Kannada&apos;s community hall reservation platform across Sullia, Puttur, Bantwal, and Mangalore. Preventing double-bookings through atomic slot locks and instant advance payments via Razorpay.
             </p>
             <div className="pt-2">
               <Link
@@ -59,7 +66,7 @@ export default function Footer() {
         {/* Bottom Legal & Currency Bar */}
         <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-[#717171]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>&copy; {new Date().getFullYear()} VenueFinder Inc.</span>
+            <span>&copy; {new Date().getFullYear()} Venuo Inc.</span>
             <span>&middot;</span>
             <span className="hover:underline cursor-pointer">Privacy</span>
             <span>&middot;</span>

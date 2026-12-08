@@ -32,11 +32,13 @@ export default function AdminLoginPage() {
     <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
       <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-200 p-8 sm:p-10 shadow-sm space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-amber-500/10 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+          <img
+            src="/logo.webp"
+            alt="Venuo logo"
+            className="w-14 h-14 rounded-2xl object-contain mx-auto bg-white border border-neutral-200 p-1.5 shadow-xs"
+          />
           <h2 className="text-2xl font-extrabold text-neutral-900 tracking-tight">
-            Administrator Sign In
+            Venuo Administrator Sign In
           </h2>
           <p className="text-xs text-neutral-500">
             Authorized management committee and hall supervisors only.

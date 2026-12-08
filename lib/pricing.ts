@@ -1,5 +1,5 @@
 /**
- * Shared exact integer-paise financial calculations for VenueFinder.
+ * Shared exact integer-paise financial calculations for Venuo.
  * Uses basis points (1% = 100 bps, 100% = 10000 bps) to avoid IEEE-754 floating-point drift.
  */
 

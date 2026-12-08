@@ -25,12 +25,14 @@ export default function Navbar() {
           {/* Left: Brand Identity */}
           <div className="flex items-center shrink-0">
             <Link href="/" className="flex items-center space-x-2.5 group">
-              <div className="w-10 h-10 rounded-full bg-[#ff385c] flex items-center justify-center text-white shadow-xs group-hover:bg-[#e00b41] transition-colors">
-                <Building2 className="w-5 h-5" />
-              </div>
+              <img
+                src="/logo.webp"
+                alt="Venuo logo"
+                className="w-10 h-10 rounded-xl object-contain bg-white"
+              />
               <div className="flex flex-col">
                 <span className="text-xl font-bold tracking-tight text-[#ff385c] leading-none">
-                  venuefinder
+                  venuo
                 </span>
                 <span className="text-[11px] font-medium text-[#717171] mt-0.5">
                   Community Halls Network

@@ -14,16 +14,16 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://venuefinder.in';
+const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'VenueFinder | Community Halls & Auditoriums in Dakshina Kannada',
-    template: '%s | VenueFinder',
+    default: 'Venuo: Book Community Halls & Marriage Auditoriums in Dakshina Kannada',
+    template: '%s | Venuo',
   },
   description:
-    'Discover and reserve verified community halls, marriage mandapams, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore. Real-time slot availability calendar and 48-hour advance hold.',
+    'Discover and reserve verified community halls, marriage mandapams, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore with live slot availability.',
   keywords: [
     'community hall booking',
     'marriage halls dakshina kannada',
@@ -35,12 +35,22 @@ export const metadata: Metadata = {
     'marriage mandapam bantwal',
     'reception hall booking',
     'dakshina kannada venues',
-    'venuefinder',
+    'venuo',
   ],
-  authors: [{ name: 'VenueFinder Karnataka' }],
-  creator: 'VenueFinder',
-  publisher: 'VenueFinder',
-  applicationName: 'VenueFinder',
+  authors: [{ name: 'Venuo Karnataka' }],
+  creator: 'Venuo',
+  publisher: 'Venuo',
+  applicationName: 'Venuo',
+  category: 'Event Planning & Venue Booking',
+  referrer: 'origin-when-cross-origin',
+  icons: {
+    icon: [
+      { url: '/logo.webp', type: 'image/webp' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: [{ url: '/logo.webp', type: 'image/webp' }],
+    shortcut: '/logo.webp',
+  },
   formatDetection: {
     email: false,
     address: true,
@@ -50,11 +60,11 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'VenueFinder | Community Halls & Auditoriums in Dakshina Kannada',
+    title: 'Venuo: Community Halls & Marriage Auditoriums in Dakshina Kannada',
     description:
-      'Discover and reserve verified community halls, marriage mandapams, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore. Real-time availability and 48-hour slot hold.',
+      'Discover and reserve verified community halls, marriage mandapams, and cultural auditoriums across Sullia, Puttur, Bantwal, and Mangalore with live availability and 48-hour slot hold.',
     url: '/',
-    siteName: 'VenueFinder',
+    siteName: 'Venuo',
     locale: 'en_IN',
     type: 'website',
     images: [
@@ -62,13 +72,13 @@ export const metadata: Metadata = {
         url: '/assets/images/sullia_navoor_ansariya_auditorium.jpg',
         width: 1200,
         height: 630,
-        alt: 'VenueFinder Community Halls in Dakshina Kannada',
+        alt: 'Venuo Community Halls & Marriage Auditoriums in Dakshina Kannada',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'VenueFinder | Community Halls & Auditoriums in Dakshina Kannada',
+    title: 'Venuo: Community Halls & Auditoriums in Dakshina Kannada',
     description:
       'Book verified community halls, marriage mandapams, and auditoriums across Sullia, Puttur, Bantwal, and Mangalore.',
     images: ['/assets/images/sullia_navoor_ansariya_auditorium.jpg'],
@@ -88,25 +98,31 @@ export const metadata: Metadata = {
 
 const organizationJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'LocalBusiness',
-  name: 'VenueFinder Dakshina Kannada',
+  '@type': 'Organization',
+  '@id': `${siteUrl}/#organization`,
+  name: 'Venuo',
+  legalName: 'Venuo Community Venues Network',
   description:
-    'Online community hall and auditorium reservation network across Sullia, Puttur, Bantwal, and Mangalore.',
+    'Online community hall, kalyana mantapa, and auditorium reservation platform across Sullia, Puttur, Bantwal, and Mangalore in Dakshina Kannada.',
   url: siteUrl,
-  areaServed: {
-    '@type': 'AdministrativeArea',
-    name: 'Dakshina Kannada, Karnataka, India',
-  },
-  priceRange: '₹₹ - ₹₹₹₹',
-  paymentAccepted: 'UPI, Credit Card, Net Banking, Razorpay',
-  currenciesAccepted: 'INR',
+  logo: `${siteUrl}/logo.webp`,
+  areaServed: [
+    { '@type': 'City', name: 'Mangalore' },
+    { '@type': 'City', name: 'Puttur' },
+    { '@type': 'City', name: 'Sullia' },
+    { '@type': 'City', name: 'Bantwal' },
+    { '@type': 'AdministrativeArea', name: 'Dakshina Kannada, Karnataka, India' },
+  ],
 };
 
 const webSiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'VenueFinder',
+  '@id': `${siteUrl}/#website`,
+  name: 'Venuo',
   url: siteUrl,
+  publisher: { '@id': `${siteUrl}/#organization` },
+  inLanguage: 'en-IN',
   potentialAction: {
     '@type': 'SearchAction',
     target: `${siteUrl}/?search={search_term_string}`,

@@ -5,10 +5,15 @@ import PaymentView from './PaymentView';
 
 export const metadata: Metadata = {
   title: 'Secure Advance Payment Checkout',
-  description: 'Complete your 25% advance reservation fee securely via Razorpay to confirm your slot lock.',
+  description: 'Complete your reservation advance fee securely via Razorpay to confirm your slot lock.',
   robots: {
     index: false,
     follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
   },
 };
 

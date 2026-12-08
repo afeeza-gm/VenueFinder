@@ -31,12 +31,16 @@ export default function AdminNav() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center space-x-3">
-            <div className="bg-amber-500 text-neutral-950 p-1.5 rounded-md font-bold">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="bg-white p-1 rounded-lg shadow-xs">
+              <img
+                src="/logo.webp"
+                alt="Venuo logo"
+                className="w-6 h-6 object-contain"
+              />
             </div>
             <div>
               <span className="font-bold text-sm tracking-wide block uppercase text-amber-400">
-                Admin Control Portal
+                Venuo Admin Portal
               </span>
               <span className="text-xs text-neutral-400">Community Hall Management</span>
             </div>

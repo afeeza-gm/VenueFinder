@@ -35,7 +35,7 @@ export async function generateMetadata({
 
   if (!venue) {
     return {
-      title: 'Venue Not Found | VenueFinder',
+      title: 'Venue Not Found | Venuo',
       description: 'The requested community venue could not be found.',
     };
   }
@@ -54,7 +54,7 @@ export async function generateMetadata({
   const heroImg = formatImageUrl(venue.imageUrl);
 
   const title = `${venue.name} in ${zone.title}, Dakshina Kannada`;
-  const description = `${venue.name} - Capacity for up to ${venue.capacity} guests in ${venue.location}. Rates from ₹${priceFormatted}/slot. Real-time availability and 48-hour slot hold.`;
+  const description = `Book ${venue.name} in ${venue.location} for up to ${venue.capacity} guests. Slot tariffs start at ₹${priceFormatted} with ${pricing.advancePercentage}% advance hold and instant online confirmation.`;
 
   return {
     title,
@@ -62,6 +62,7 @@ export async function generateMetadata({
     keywords: [
       venue.name,
       `${venue.name} booking`,
+      `${venue.name} price`,
       `${zone.title} marriage hall`,
       `${venue.location} community hall`,
       'auditorium dakshina kannada',
@@ -71,25 +72,29 @@ export async function generateMetadata({
     alternates: {
       canonical: `/venues/${venue.id}`,
     },
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title: `${venue.name} | VenueFinder`,
+      title: `${venue.name} | Book Online on Venuo`,
       description,
       url: `/venues/${venue.id}`,
-      siteName: 'VenueFinder',
+      siteName: 'Venuo',
       locale: 'en_IN',
-      type: 'article',
+      type: 'website',
       images: [
         {
           url: heroImg,
           width: 1200,
           height: 630,
-          alt: venue.name,
+          alt: `${venue.name} in ${venue.location}`,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${venue.name} | VenueFinder`,
+      title: `${venue.name} | Venuo`,
       description,
       images: [heroImg],
     },
@@ -129,13 +134,20 @@ export default async function VenueDetailPage({
     'https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=800&auto=format&fit=crop',
   ];
 
-  const siteUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://venuefinder.in';
+  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
+  const maxPrice = venue.timeSlots.length
+    ? Math.max(...venue.timeSlots.map((s) => s.basePricePaise))
+    : minPrice;
+  const resolveAbsoluteImg = (img: string) =>
+    img.startsWith('http') ? img : `${siteUrl}${img.startsWith('/') ? img : `/${img}`}`;
+
   const venueJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'EventVenue',
+    '@id': `${siteUrl}/venues/${venue.id}#venue`,
     name: venue.name,
     description: venue.description,
-    image: galleryPhotos,
+    image: galleryPhotos.map(resolveAbsoluteImg),
     address: {
       '@type': 'PostalAddress',
       streetAddress: venue.address,
@@ -147,7 +159,16 @@ export default async function VenueDetailPage({
     telephone: venue.contactPhone,
     email: venue.contactEmail,
     url: `${siteUrl}/venues/${venue.id}`,
-    priceRange: `₹${(minPrice / 100).toLocaleString('en-IN')}`,
+    priceRange: `₹${(minPrice / 100).toLocaleString('en-IN')} - ₹${(maxPrice / 100).toLocaleString('en-IN')}`,
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'INR',
+      lowPrice: (minPrice / 100).toFixed(2),
+      highPrice: (maxPrice / 100).toFixed(2),
+      offerCount: venue.timeSlots.length,
+      availability: 'https://schema.org/InStock',
+      url: `${siteUrl}/book?venueId=${venue.id}`,
+    },
     amenityFeature: venue.facilities.map((f) => ({
       '@type': 'LocationFeatureSpecification',
       name: f.name,

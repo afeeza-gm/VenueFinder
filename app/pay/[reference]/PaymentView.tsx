@@ -116,6 +116,7 @@ export default function PaymentView({
         currency: orderData.currency,
         name: venueName,
         description: `Advance Reservation Fee - ${booking.reference}`,
+        image: `${window.location.origin}/logo.webp`,
         order_id: orderData.orderId,
         prefill: {
           name: booking.applicantName,
@@ -194,10 +195,17 @@ export default function PaymentView({
         {/* Printable Digital Receipt */}
         <div className="bg-[#f7f7f7] rounded-2xl p-6 border border-[#ebebeb] space-y-4 print:border-none print:p-0">
           <div className="flex justify-between items-center border-b border-[#ebebeb] pb-4">
-            <div>
-              <div className="font-bold text-[#222222] text-sm">Official Advance Receipt</div>
-              <div className="text-xs text-[#717171]">
-                {venueName} {venueLocation && `(${venueLocation})`}
+            <div className="flex items-center space-x-3">
+              <img
+                src="/logo.webp"
+                alt="Venuo logo"
+                className="w-9 h-9 rounded-xl object-contain bg-white border border-[#ebebeb] p-0.5"
+              />
+              <div>
+                <div className="font-bold text-[#222222] text-sm">Official Advance Receipt</div>
+                <div className="text-xs text-[#717171]">
+                  {venueName} {venueLocation && `(${venueLocation})`}
+                </div>
               </div>
             </div>
             <button

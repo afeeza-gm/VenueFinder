@@ -62,7 +62,7 @@ function parseDatabaseConfig() {
 }
 
 async function main() {
-  console.log('--- VenueFinder MySQL Setup (Native mysql2) ---');
+  console.log('--- Venuo MySQL Setup (Native mysql2) ---');
 
   const config = parseDatabaseConfig();
   console.log(`Target: ${config.user}@${config.host}:${config.port}/${config.database}`);
