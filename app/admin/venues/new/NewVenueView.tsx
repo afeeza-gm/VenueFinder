@@ -64,6 +64,9 @@ export default function NewVenueView() {
 4. Cleanliness of dining and kitchen areas must be maintained.`);
   const [contactPhone, setContactPhone] = useState('+91 98450 12345');
   const [contactEmail, setContactEmail] = useState('manager@venue.org');
+  const [commissionPercentage, setCommissionPercentage] = useState<string>('10');
+  const [advancePercentage, setAdvancePercentage] = useState<string>('25');
+  const [cleaningDepositRupees, setCleaningDepositRupees] = useState<string>('5000');
 
   // Configurable Time Slots
   const [slots, setSlots] = useState([
@@ -132,6 +135,24 @@ export default function NewVenueView() {
       return;
     }
 
+    const parsedCommission = parseFloat(commissionPercentage);
+    if (Number.isNaN(parsedCommission) || parsedCommission < 0 || parsedCommission > 100) {
+      setError('Commission percentage must be between 0 and 100.');
+      return;
+    }
+
+    const parsedAdvance = parseFloat(advancePercentage);
+    if (Number.isNaN(parsedAdvance) || parsedAdvance < 0 || parsedAdvance > 100) {
+      setError('Advance due percentage must be between 0 and 100.');
+      return;
+    }
+
+    const parsedDepositRupees = parseFloat(cleaningDepositRupees);
+    if (Number.isNaN(parsedDepositRupees) || parsedDepositRupees < 0) {
+      setError('Refundable cleaning deposit must be 0 or greater.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -160,6 +181,9 @@ export default function NewVenueView() {
       contactPhone,
       contactEmail,
       imageUrl,
+      commissionPercentage: Math.round(parsedCommission * 100) / 100,
+      advancePercentage: Math.round(parsedAdvance * 100) / 100,
+      cleaningDepositPaise: Math.round(parsedDepositRupees * 100),
       timeSlots: formattedSlots,
       facilities: formattedFacilities,
     });
@@ -320,6 +344,62 @@ export default function NewVenueView() {
                 onChange={(e) => setContactEmail(e.target.value)}
                 className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-neutral-700 mb-1.5">
+                Platform Commission (%) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                required
+                value={commissionPercentage}
+                onChange={(e) => setCommissionPercentage(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <span className="text-[10px] text-neutral-400 mt-1 block">
+                Commission percentage retained from bookings for this vendor/venue (0% - 100%).
+              </span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-neutral-700 mb-1.5">
+                Advance Due Upon Review (%) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                required
+                value={advancePercentage}
+                onChange={(e) => setAdvancePercentage(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-[#ff385c] focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <span className="text-[10px] text-neutral-400 mt-1 block">
+                Percentage of slot tariff collected online upon approval (e.g. 25%).
+              </span>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-neutral-700 mb-1.5">
+                Refundable Cleaning Deposit (INR) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                required
+                value={cleaningDepositRupees}
+                onChange={(e) => setCleaningDepositRupees(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <span className="text-[10px] text-neutral-400 mt-1 block">
+                Refundable security/cleaning deposit displayed for this venue (e.g. ₹5,000 or ₹0).
+              </span>
             </div>
           </div>
 

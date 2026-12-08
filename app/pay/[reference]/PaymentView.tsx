@@ -41,8 +41,17 @@ export default function PaymentView({
   const [error, setError] = useState<string | null>(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [paymentDetails, setPaymentDetails] = useState<any>(null);
+  const isMockModeConfigured =
+    !process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID === 'rzp_test_default_key';
 
   const amountRupees = (booking.advanceAmountPaise / 100).toLocaleString('en-IN');
+  const cleaningDepositPaise = booking.hall?.cleaningDepositPaise ?? 500000;
+  const advancePercentage = booking.hall?.advancePercentage ?? 25;
+  const isHoldExpired = Boolean(
+    booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() < Date.now()
+  );
+  const isPayable = booking.status === 'APPROVED_AWAITING_PAYMENT' && !isHoldExpired;
 
   const initiatePayment = async (simulate = false) => {
     setLoading(true);
@@ -61,10 +70,10 @@ export default function PaymentView({
         throw new Error(orderData.error || 'Failed to initialize payment order');
       }
 
-      const isMockMode = orderData.keyId === 'rzp_test_default_key';
+      const isMockMode = Boolean(orderData.isMockMode || orderData.keyId === 'rzp_test_default_key');
 
-      // 2. If simulation mode or offline mock evaluation mode
-      if (simulate || (isMockMode && !window.Razorpay)) {
+      // 2. If simulation mode in test/offline mode
+      if (simulate && isMockMode) {
         const mockPaymentId = `pay_mock_${Date.now()}`;
         const mockSignature = `mock_sig_${Date.now()}`;
 
@@ -296,33 +305,69 @@ export default function PaymentView({
           </span>
         </div>
 
+        <div className="flex justify-between items-center">
+          <span className="text-[#717171]">Refundable Cleaning Deposit (at venue)</span>
+          <span className="font-medium text-[#222222]">
+            &#8377;{(cleaningDepositPaise / 100).toLocaleString('en-IN')}
+          </span>
+        </div>
+
         <div className="flex justify-between items-center text-sm font-bold border-t border-[#ebebeb] pt-3">
-          <span className="text-[#222222]">Advance Due Now</span>
+          <span className="text-[#222222]">Advance Due Now ({advancePercentage}%)</span>
           <span className="text-xl font-bold text-[#ff385c]">&#8377;{amountRupees}</span>
         </div>
       </div>
 
       <div className="space-y-3">
-        {/* Real Razorpay Checkout */}
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => initiatePayment(false)}
-          className="w-full flex items-center justify-center space-x-2 bg-[#ff385c] hover:bg-[#e00b41] active:scale-95 text-white font-semibold text-sm py-3.5 px-6 rounded-full transition-all shadow-xs disabled:opacity-50"
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>{loading ? 'Opening Gateway...' : `Pay ₹${amountRupees} via Razorpay`}</span>
-        </button>
+        {isPayable ? (
+          <>
+            {/* Real Razorpay Checkout */}
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => initiatePayment(false)}
+              className="w-full flex items-center justify-center space-x-2 bg-[#ff385c] hover:bg-[#e00b41] active:scale-95 text-white font-semibold text-sm py-3.5 px-6 rounded-full transition-all shadow-xs disabled:opacity-50"
+            >
+              <CreditCard className="w-4 h-4" />
+              <span>{loading ? 'Opening Gateway...' : `Pay ₹${amountRupees} via Razorpay`}</span>
+            </button>
 
-        {/* Academic / Test Simulator Option */}
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => initiatePayment(true)}
-          className="w-full text-center text-xs text-[#717171] hover:text-[#222222] border border-[#dddddd] hover:bg-[#f7f7f7] py-2.5 px-4 rounded-full transition-colors"
-        >
-          Simulate Test Payment (Demo Mode)
-        </button>
+            {/* Academic / Test Simulator Option (only in mock test mode) */}
+            {isMockModeConfigured && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => initiatePayment(true)}
+                className="w-full text-center text-xs text-[#717171] hover:text-[#222222] border border-[#dddddd] hover:bg-[#f7f7f7] py-2.5 px-4 rounded-full transition-colors"
+              >
+                Simulate Test Payment (Demo Mode)
+              </button>
+            )}
+          </>
+        ) : (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2 text-center">
+            <div className="font-bold">
+              {isHoldExpired
+                ? 'Payment hold window has expired.'
+                : `Payment not available (Status: ${booking.status.replace(/_/g, ' ')})`}
+            </div>
+            <p className="text-[11px] text-amber-800">
+              {booking.status === 'PENDING'
+                ? 'This booking is awaiting administrator approval before payment opens.'
+                : 'Check your live reservation status for details or submit a new booking request.'}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/status?reference=${booking.reference}&phone=${booking.applicantPhone}`)
+              }
+              className="inline-flex items-center space-x-1.5 bg-neutral-900 hover:bg-black text-white font-semibold text-xs px-5 py-2.5 rounded-full transition-colors"
+            >
+              <span>View Reservation Status</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center space-x-2 text-[11px] text-[#717171] justify-center">

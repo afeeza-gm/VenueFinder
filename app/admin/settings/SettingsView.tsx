@@ -10,24 +10,70 @@ import {
   Sliders,
   DollarSign,
   Clock,
+  Percent,
 } from 'lucide-react';
 import { Hall, Setting, TimeSlot } from '@/types';
-import { updateHallAction, updateSettingAction } from '@/app/actions/admin';
+import {
+  updateHallAction,
+  updateSettingAction,
+  updateVendorPricingAction,
+} from '@/app/actions/admin';
+
+type HallWithRelations = Hall & { facilities: any[]; timeSlots: TimeSlot[] };
 
 interface SettingsViewProps {
-  hall: Hall & { facilities: any[]; timeSlots: TimeSlot[] };
+  hall: HallWithRelations;
+  halls?: HallWithRelations[];
   settings: Setting[];
 }
 
-export default function SettingsView({ hall, settings }: SettingsViewProps) {
+export default function SettingsView({ hall, halls, settings }: SettingsViewProps) {
+  const vendorList = halls && halls.length > 0 ? halls : [hall];
+  const [selectedHallId, setSelectedHallId] = useState(hall.id);
+  const activeHall = vendorList.find((h) => h.id === selectedHallId) || hall;
+
   // Hall State
-  const [name, setName] = useState(hall.name);
-  const [address, setAddress] = useState(hall.address);
-  const [capacity, setCapacity] = useState(hall.capacity);
-  const [description, setDescription] = useState(hall.description);
-  const [rules, setRules] = useState(hall.rules);
-  const [contactPhone, setContactPhone] = useState(hall.contactPhone);
-  const [contactEmail, setContactEmail] = useState(hall.contactEmail);
+  const [name, setName] = useState(activeHall.name);
+  const [address, setAddress] = useState(activeHall.address);
+  const [capacity, setCapacity] = useState(activeHall.capacity);
+  const [description, setDescription] = useState(activeHall.description);
+  const [rules, setRules] = useState(activeHall.rules);
+  const [contactPhone, setContactPhone] = useState(activeHall.contactPhone);
+  const [contactEmail, setContactEmail] = useState(activeHall.contactEmail);
+
+  // Per-vendor commission, advance, and deposit state
+  const [commissions, setCommissions] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      vendorList.map((v) => [v.id, String(v.commissionPercentage ?? 10)])
+    )
+  );
+  const [vendorAdvances, setVendorAdvances] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      vendorList.map((v) => [v.id, String(v.advancePercentage ?? 25)])
+    )
+  );
+  const [vendorDeposits, setVendorDeposits] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      vendorList.map((v) => [v.id, String((v.cleaningDepositPaise ?? 500000) / 100)])
+    )
+  );
+  const [savingVendorId, setSavingVendorId] = useState<string | null>(null);
+  const [commissionMsg, setCommissionMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const handleSelectHall = (id: string) => {
+    setSelectedHallId(id);
+    const target = vendorList.find((h) => h.id === id);
+    if (target) {
+      setName(target.name);
+      setAddress(target.address);
+      setCapacity(target.capacity);
+      setDescription(target.description);
+      setRules(target.rules);
+      setContactPhone(target.contactPhone);
+      setContactEmail(target.contactEmail);
+      setHallMsg(null);
+    }
+  };
 
   // Settings Map with case-insensitive support
   const settingsMap = new Map(settings.map((s) => [s.key.toUpperCase(), s.value]));
@@ -54,19 +100,77 @@ export default function SettingsView({ hall, settings }: SettingsViewProps) {
     setSavingHall(true);
     setHallMsg(null);
 
-    const res = await updateHallAction({
-      name,
-      address,
-      capacity,
-      description,
-      rules,
-      contactPhone,
-      contactEmail,
-    });
+    const res = await updateHallAction(
+      {
+        name,
+        address,
+        capacity,
+        description,
+        rules,
+        contactPhone,
+        contactEmail,
+      },
+      selectedHallId
+    );
 
     setSavingHall(false);
     if (res.success) {
       setHallMsg('Hall details saved successfully.');
+    }
+  };
+
+  const handleSaveVendorCommission = async (vendorId: string, vendorName: string) => {
+    const parsedCommission = parseFloat(commissions[vendorId] ?? '10');
+    const parsedAdvance = parseFloat(vendorAdvances[vendorId] ?? '25');
+    const parsedDeposit = parseFloat(vendorDeposits[vendorId] ?? '5000');
+
+    if (Number.isNaN(parsedCommission) || parsedCommission < 0 || parsedCommission > 100) {
+      setCommissionMsg({
+        type: 'error',
+        text: `Invalid commission for "${vendorName}". Enter a percentage between 0 and 100.`,
+      });
+      return;
+    }
+    if (Number.isNaN(parsedAdvance) || parsedAdvance < 0 || parsedAdvance > 100) {
+      setCommissionMsg({
+        type: 'error',
+        text: `Invalid advance percentage for "${vendorName}". Enter a percentage between 0 and 100.`,
+      });
+      return;
+    }
+    if (Number.isNaN(parsedDeposit) || parsedDeposit < 0) {
+      setCommissionMsg({
+        type: 'error',
+        text: `Invalid cleaning deposit for "${vendorName}". Enter 0 or greater.`,
+      });
+      return;
+    }
+
+    setSavingVendorId(vendorId);
+    setCommissionMsg(null);
+    const res = await updateVendorPricingAction(vendorId, {
+      commissionPercentage: parsedCommission,
+      advancePercentage: parsedAdvance,
+      cleaningDepositPaise: Math.round(parsedDeposit * 100),
+    });
+    setSavingVendorId(null);
+
+    if (res.success && res.venue) {
+      const savedCommission = res.venue.commissionPercentage ?? parsedCommission;
+      const savedAdvance = res.venue.advancePercentage ?? parsedAdvance;
+      const savedDeposit = (res.venue.cleaningDepositPaise ?? Math.round(parsedDeposit * 100)) / 100;
+      setCommissions((prev) => ({ ...prev, [vendorId]: String(savedCommission) }));
+      setVendorAdvances((prev) => ({ ...prev, [vendorId]: String(savedAdvance) }));
+      setVendorDeposits((prev) => ({ ...prev, [vendorId]: String(savedDeposit) }));
+      setCommissionMsg({
+        type: 'success',
+        text: `Saved "${vendorName}": ${savedAdvance}% advance, ₹${savedDeposit.toLocaleString('en-IN')} deposit, ${savedCommission}% commission.`,
+      });
+    } else {
+      setCommissionMsg({
+        type: 'error',
+        text: res.error || `Failed to update pricing for "${vendorName}".`,
+      });
     }
   };
 
@@ -104,9 +208,26 @@ export default function SettingsView({ hall, settings }: SettingsViewProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         {/* Hall Details Form (FR-2) */}
         <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base border-b border-neutral-100 pb-3">
-            <Building className="w-4 h-4 text-amber-600" />
-            <span>Public Hall Information</span>
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+            <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base">
+              <Building className="w-4 h-4 text-amber-600" />
+              <span>Public Hall Information</span>
+            </div>
+
+            {vendorList.length > 1 && (
+              <select
+                value={selectedHallId}
+                onChange={(e) => handleSelectHall(e.target.value)}
+                aria-label="Select vendor hall to edit"
+                className="text-xs font-semibold bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5 max-w-[200px] focus:outline-none focus:ring-2 focus:ring-amber-500"
+              >
+                {vendorList.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {hallMsg && (
@@ -288,9 +409,9 @@ export default function SettingsView({ hall, settings }: SettingsViewProps) {
 
           {/* Time Slots Preview */}
           <div className="pt-4 border-t border-neutral-100">
-            <div className="font-bold text-neutral-900 text-xs mb-2">Configured Time Slots & Base Prices</div>
+            <div className="font-bold text-neutral-900 text-xs mb-2">Configured Time Slots & Base Prices ({activeHall.name})</div>
             <div className="space-y-2">
-              {hall.timeSlots.map((s) => (
+              {activeHall.timeSlots.map((s) => (
                 <div key={s.id} className="p-2.5 rounded-xl border border-neutral-200 bg-neutral-50 flex justify-between items-center text-xs">
                   <div>
                     <div className="font-semibold text-neutral-800">{s.label}</div>
@@ -303,6 +424,115 @@ export default function SettingsView({ hall, settings }: SettingsViewProps) {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Per-Vendor Commission Configuration */}
+      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+          <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base">
+            <Percent className="w-4 h-4 text-amber-600" />
+            <span>Vendor / Venue Advance, Deposit & Commission Rates</span>
+          </div>
+          <span className="text-[11px] text-neutral-500">
+            Configure advance %, refundable cleaning deposit (₹), and commission % for each venue ({vendorList.length} venues)
+          </span>
+        </div>
+
+        {commissionMsg && (
+          <div
+            className={`p-3 border text-xs rounded-xl flex items-center space-x-1.5 ${
+              commissionMsg.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-red-50 border-red-200 text-red-700'
+            }`}
+          >
+            {commissionMsg.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            )}
+            <span>{commissionMsg.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-3">
+          {vendorList.map((vendor) => (
+            <div
+              key={vendor.id}
+              className="p-3.5 rounded-2xl border border-neutral-200 bg-neutral-50/70 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-neutral-900 text-xs truncate">{vendor.name}</div>
+                <div className="text-[11px] text-neutral-500 truncate">{vendor.location}</div>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-2 shrink-0">
+                <div>
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
+                    Advance (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    value={vendorAdvances[vendor.id] ?? '25'}
+                    onChange={(e) =>
+                      setVendorAdvances((prev) => ({ ...prev, [vendor.id]: e.target.value }))
+                    }
+                    aria-label={`Advance percentage for ${vendor.name}`}
+                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-[#ff385c] focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
+                    Deposit (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={vendorDeposits[vendor.id] ?? '5000'}
+                    onChange={(e) =>
+                      setVendorDeposits((prev) => ({ ...prev, [vendor.id]: e.target.value }))
+                    }
+                    aria-label={`Cleaning deposit for ${vendor.name}`}
+                    className="w-24 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
+                    Commission (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    value={commissions[vendor.id] ?? '10'}
+                    onChange={(e) =>
+                      setCommissions((prev) => ({ ...prev, [vendor.id]: e.target.value }))
+                    }
+                    aria-label={`Commission percentage for ${vendor.name}`}
+                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={savingVendorId === vendor.id}
+                  onClick={() => handleSaveVendorCommission(vendor.id, vendor.name)}
+                  className="inline-flex items-center space-x-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingVendorId === vendor.id ? 'Saving...' : 'Save'}</span>
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

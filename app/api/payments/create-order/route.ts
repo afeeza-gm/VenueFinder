@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbService } from '@/lib/db/store';
-import { createRazorpayOrder } from '@/lib/razorpay';
+import {
+  createRazorpayOrder,
+  getRazorpayCredentials,
+  isMockRazorpayMode,
+} from '@/lib/razorpay';
 
 export async function POST(req: NextRequest) {
   try {
-    const { reference } = await req.json();
+    const body = await req.json();
+    const reference = typeof body?.reference === 'string' ? body.reference.trim() : '';
     if (!reference) {
       return NextResponse.json({ error: 'Booking reference is required.' }, { status: 400 });
     }
@@ -29,8 +34,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Amount due is the advanceAmountPaise
-    const amountPaise = booking.advanceAmountPaise;
+    const amountPaise = Math.round(Number(booking.advanceAmountPaise || 0));
+    if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+      return NextResponse.json(
+        { error: 'Advance amount due must be at least ₹1 (100 paise) to process via Razorpay.' },
+        { status: 400 }
+      );
+    }
 
     const order = await createRazorpayOrder({
       amountPaise,
@@ -39,19 +49,32 @@ export async function POST(req: NextRequest) {
       notes: {
         bookingId: booking.id,
         reference: booking.reference,
+        hallId: booking.hallId,
         applicantName: booking.applicantName,
       },
     });
+
+    await dbService.recordOrderCreated({
+      bookingId: booking.id,
+      razorpayOrderId: order.id,
+      amountPaise,
+    });
+
+    const { keyId } = getRazorpayCredentials();
 
     return NextResponse.json({
       orderId: order.id,
       amountPaise,
       currency: 'INR',
-      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_default_key',
+      keyId,
+      isMockMode: isMockRazorpayMode(),
       booking,
     });
   } catch (err: any) {
     console.error('Error in create-order route:', err);
-    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: err?.error?.description || err.message || 'Server error creating Razorpay order' },
+      { status: 500 }
+    );
   }
 }

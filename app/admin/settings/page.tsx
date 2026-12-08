@@ -9,14 +9,15 @@ export default async function AdminSettingsPage() {
     redirect('/admin/login');
   }
 
-  const [hall, settings] = await Promise.all([
-    dbService.getHall(),
+  const [halls, settings] = await Promise.all([
+    dbService.getHalls(),
     dbService.getSettings(),
   ]);
 
+  const hall = halls[0];
   if (!hall) {
     redirect('/admin/venues');
   }
 
-  return <SettingsView hall={hall} settings={settings} />;
+  return <SettingsView hall={hall} halls={halls} settings={settings} />;
 }

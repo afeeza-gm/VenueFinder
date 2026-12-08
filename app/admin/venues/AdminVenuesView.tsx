@@ -17,9 +17,12 @@ import {
   Filter,
   Clock,
   Sparkles,
+  Percent,
+  Check,
+  X,
 } from 'lucide-react';
 import { Hall, Facility, TimeSlot } from '@/types';
-import { deleteVenueAction } from '@/app/actions/admin';
+import { deleteVenueAction, updateVendorPricingAction } from '@/app/actions/admin';
 
 interface AdminVenuesViewProps {
   initialVenues: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
@@ -30,6 +33,12 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
   const [search, setSearch] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('ALL');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingPricingId, setEditingPricingId] = useState<string | null>(null);
+  const [commissionInput, setCommissionInput] = useState<string>('');
+  const [advanceInput, setAdvanceInput] = useState<string>('');
+  const [depositRupeesInput, setDepositRupeesInput] = useState<string>('');
+  const [slotPricesInput, setSlotPricesInput] = useState<Array<{ id: string; label: string; startTime: string; endTime: string; priceRupees: string }>>([]);
+  const [savingPricingId, setSavingPricingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -64,6 +73,88 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
       setSuccessMsg(`Venue "${venue.name}" was successfully removed.`);
     } else {
       setErrorMsg(res.error || 'Failed to delete venue.');
+    }
+  };
+
+  const startEditPricing = (venue: Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }) => {
+    setEditingPricingId(venue.id);
+    setCommissionInput(String(venue.commissionPercentage ?? 10));
+    setAdvanceInput(String(venue.advancePercentage ?? 25));
+    setDepositRupeesInput(String((venue.cleaningDepositPaise ?? 500000) / 100));
+    setSlotPricesInput(
+      venue.timeSlots.map((s) => ({
+        id: s.id,
+        label: s.label,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        priceRupees: String(s.basePricePaise / 100),
+      }))
+    );
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const handleSavePricing = async (venue: Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }) => {
+    const parsedCommission = parseFloat(commissionInput);
+    const parsedAdvance = parseFloat(advanceInput);
+    const parsedDeposit = parseFloat(depositRupeesInput);
+
+    if (Number.isNaN(parsedCommission) || parsedCommission < 0 || parsedCommission > 100) {
+      setErrorMsg('Commission percentage must be between 0 and 100.');
+      return;
+    }
+    if (Number.isNaN(parsedAdvance) || parsedAdvance < 0 || parsedAdvance > 100) {
+      setErrorMsg('Advance due percentage must be between 0 and 100.');
+      return;
+    }
+    if (Number.isNaN(parsedDeposit) || parsedDeposit < 0) {
+      setErrorMsg('Cleaning deposit must be 0 or greater.');
+      return;
+    }
+
+    const formattedSlots = slotPricesInput.map((s) => {
+      const priceNum = parseFloat(s.priceRupees);
+      return {
+        id: s.id,
+        label: s.label,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        basePricePaise: Number.isNaN(priceNum) || priceNum < 0 ? 0 : Math.round(priceNum * 100),
+      };
+    });
+
+    setSavingPricingId(venue.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const res = await updateVendorPricingAction(venue.id, {
+      commissionPercentage: parsedCommission,
+      advancePercentage: parsedAdvance,
+      cleaningDepositPaise: Math.round(parsedDeposit * 100),
+      timeSlots: formattedSlots.length > 0 ? formattedSlots : undefined,
+    });
+    setSavingPricingId(null);
+
+    if (res.success && res.venue) {
+      setVenues((prev) =>
+        prev.map((v) =>
+          v.id === venue.id
+            ? {
+                ...v,
+                commissionPercentage: res.venue!.commissionPercentage,
+                advancePercentage: res.venue!.advancePercentage,
+                cleaningDepositPaise: res.venue!.cleaningDepositPaise,
+                timeSlots: res.venue!.timeSlots || v.timeSlots,
+              }
+            : v
+        )
+      );
+      setEditingPricingId(null);
+      setSuccessMsg(
+        `Updated pricing for "${venue.name}": ${res.venue.advancePercentage}% advance, ₹${((res.venue.cleaningDepositPaise ?? 0) / 100).toLocaleString('en-IN')} deposit, ${res.venue.commissionPercentage}% commission.`
+      );
+    } else {
+      setErrorMsg(res.error || 'Failed to update venue pricing.');
     }
   };
 
@@ -192,19 +283,142 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-[11px] bg-neutral-50 p-2.5 rounded-xl border border-neutral-100 text-center">
-                    <div>
-                      <span className="text-neutral-400 block">Capacity</span>
-                      <strong className="text-neutral-800">{venue.capacity}</strong>
-                    </div>
-                    <div>
-                      <span className="text-neutral-400 block">Slots</span>
-                      <strong className="text-neutral-800">{venue.timeSlots.length}</strong>
-                    </div>
+                  <div className="grid grid-cols-4 gap-2 text-[11px] bg-neutral-50 p-2.5 rounded-xl border border-neutral-100 text-center">
                     <div>
                       <span className="text-neutral-400 block">From</span>
                       <strong className="text-amber-700">₹{(minPrice / 100).toLocaleString('en-IN')}</strong>
                     </div>
+                    <div>
+                      <span className="text-neutral-400 block">Advance</span>
+                      <strong className="text-[#ff385c]">{venue.advancePercentage ?? 25}%</strong>
+                    </div>
+                    <div>
+                      <span className="text-neutral-400 block">Deposit</span>
+                      <strong className="text-neutral-800">
+                        ₹{((venue.cleaningDepositPaise ?? 500000) / 100).toLocaleString('en-IN')}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-neutral-400 block">Commission</span>
+                      <strong className="text-emerald-700">{venue.commissionPercentage ?? 10}%</strong>
+                    </div>
+                  </div>
+
+                  {/* Inline Vendor Pricing, Deposit & Commission Editor */}
+                  <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center space-x-1.5 text-[11px] font-semibold text-neutral-700">
+                        <Percent className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>Tariff, Advance, Deposit & Commission</span>
+                      </div>
+
+                      {editingPricingId === venue.id ? (
+                        <div className="flex items-center space-x-1">
+                          <button
+                            type="button"
+                            disabled={savingPricingId === venue.id}
+                            onClick={() => handleSavePricing(venue)}
+                            className="inline-flex items-center space-x-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg transition-colors disabled:opacity-50"
+                            title="Save Pricing"
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>{savingPricingId === venue.id ? 'Saving...' : 'Save'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingPricingId(null)}
+                            className="p-1 bg-neutral-200 hover:bg-neutral-300 text-neutral-700 rounded-lg transition-colors"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startEditPricing(venue)}
+                          className="inline-flex items-center space-x-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-white hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300 transition-colors"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>Edit Pricing</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {editingPricingId === venue.id && (
+                      <div className="pt-2 border-t border-amber-200/60 space-y-2 text-[11px]">
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                              Advance (%)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.01"
+                              value={advanceInput}
+                              onChange={(e) => setAdvanceInput(e.target.value)}
+                              className="w-full px-2 py-1 text-xs font-bold text-[#ff385c] bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                              Deposit (₹)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={depositRupeesInput}
+                              onChange={(e) => setDepositRupeesInput(e.target.value)}
+                              className="w-full px-2 py-1 text-xs font-bold text-neutral-900 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                              Commission (%)
+                            </label>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.01"
+                              value={commissionInput}
+                              onChange={(e) => setCommissionInput(e.target.value)}
+                              className="w-full px-2 py-1 text-xs font-bold text-emerald-700 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                            />
+                          </div>
+                        </div>
+
+                        {slotPricesInput.length > 0 && (
+                          <div className="space-y-1">
+                            <span className="block text-[10px] font-semibold text-neutral-600">
+                              Slot Base Tariffs (₹)
+                            </span>
+                            {slotPricesInput.map((sp, idx) => (
+                              <div key={sp.id} className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-neutral-700 truncate flex-1">{sp.label}</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  value={sp.priceRupees}
+                                  onChange={(e) =>
+                                    setSlotPricesInput((prev) =>
+                                      prev.map((item, i) =>
+                                        i === idx ? { ...item, priceRupees: e.target.value } : item
+                                      )
+                                    )
+                                  }
+                                  className="w-24 px-2 py-1 text-xs font-bold text-amber-800 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-[11px] text-neutral-500 space-y-0.5">

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { TimeSlot, Hall, Facility } from '@/types';
 import { submitBookingAction } from '@/app/actions/booking';
+import { calculateBookingBreakdown } from '@/lib/pricing';
 
 interface BookingFormProps {
   venues: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
@@ -699,9 +700,18 @@ export default function BookingForm({
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[#717171] block text-[11px]">25% Advance Upon Approval</span>
+                    <span className="text-[#717171] block text-[11px]">
+                      {currentVenue.advancePercentage ?? 25}% Advance Upon Approval
+                    </span>
                     <span className="text-base font-bold text-[#ff385c]">
-                      &#8377;{(((selectedSlot?.basePricePaise || 0) * 0.25) / 100).toLocaleString('en-IN')}
+                      &#8377;{(
+                        calculateBookingBreakdown({
+                          basePricePaise: selectedSlot?.basePricePaise || 0,
+                          advancePercentage: currentVenue.advancePercentage,
+                          cleaningDepositPaise: currentVenue.cleaningDepositPaise,
+                          commissionPercentage: currentVenue.commissionPercentage,
+                        }).advancePaise / 100
+                      ).toLocaleString('en-IN')}
                     </span>
                   </div>
                 </div>
@@ -713,7 +723,7 @@ export default function BookingForm({
                   <span>Applicant Declaration</span>
                 </div>
                 <p>
-                  I understand that no fee is charged now. Upon administrator review, a 48-hour payment hold will be activated to pay the 25% advance online via Razorpay.
+                  I understand that no fee is charged now. Upon administrator review, a 48-hour payment hold will be activated to pay the {currentVenue.advancePercentage ?? 25}% advance online via Razorpay.
                 </p>
               </div>
             </div>
@@ -808,20 +818,32 @@ export default function BookingForm({
 
             <div className="pt-3 border-t border-[#ebebeb] space-y-2 text-xs">
               <h5 className="font-bold text-[#222222]">Pricing Breakdown</h5>
-              <div className="flex justify-between text-[#717171]">
-                <span>Slot Base Tariff</span>
-                <span>&#8377;{(((selectedSlot?.basePricePaise || 0)) / 100).toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-[#717171]">
-                <span>25% Advance Due Upon Review</span>
-                <span className="font-semibold text-[#ff385c]">
-                  &#8377;{(((selectedSlot?.basePricePaise || 0) * 0.25) / 100).toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="flex justify-between text-[#717171]">
-                <span>Refundable Cleaning Deposit</span>
-                <span>&#8377;5,000</span>
-              </div>
+              {(() => {
+                const breakdown = calculateBookingBreakdown({
+                  basePricePaise: selectedSlot?.basePricePaise || 0,
+                  advancePercentage: currentVenue.advancePercentage,
+                  cleaningDepositPaise: currentVenue.cleaningDepositPaise,
+                  commissionPercentage: currentVenue.commissionPercentage,
+                });
+                return (
+                  <>
+                    <div className="flex justify-between text-[#717171]">
+                      <span>Slot Base Tariff</span>
+                      <span>&#8377;{(breakdown.baseTariffPaise / 100).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between text-[#717171]">
+                      <span>{breakdown.advancePercentage}% Advance Due Upon Review</span>
+                      <span className="font-semibold text-[#ff385c]">
+                        &#8377;{(breakdown.advancePaise / 100).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[#717171]">
+                      <span>Refundable Cleaning Deposit</span>
+                      <span>&#8377;{(breakdown.cleaningDepositPaise / 100).toLocaleString('en-IN')}</span>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="p-3 bg-[#f7f7f7] rounded-xl text-[11px] text-[#717171] space-y-1">

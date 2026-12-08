@@ -24,6 +24,9 @@ export interface Hall {
   contactPhone: string;
   contactEmail: string;
   imageUrl?: string;
+  commissionPercentage?: number;
+  advancePercentage?: number;
+  cleaningDepositPaise?: number;
   zone?: string;
   facilities?: Facility[];
   timeSlots?: TimeSlot[];

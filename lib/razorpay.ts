@@ -1,14 +1,35 @@
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 
-const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_default_key';
-const keySecret = process.env.RAZORPAY_KEY_SECRET || 'default_secret_key';
-const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'default_webhook_secret';
+export function getRazorpayCredentials() {
+  const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_default_key';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET || 'default_secret_key';
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'default_webhook_secret';
+  return { keyId, keySecret, webhookSecret };
+}
 
-export const razorpayClient = new Razorpay({
-  key_id: keyId,
-  key_secret: keySecret,
-});
+export function isMockRazorpayMode(): boolean {
+  const { keyId, keySecret } = getRazorpayCredentials();
+  return keyId === 'rzp_test_default_key' || !keySecret || keySecret === 'default_secret_key';
+}
+
+export function getRazorpayClient(): Razorpay {
+  const { keyId, keySecret } = getRazorpayCredentials();
+  return new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+}
+
+function timingSafeHexEquals(expectedHex: string, actualHex: string): boolean {
+  if (!expectedHex || !actualHex || expectedHex.length !== actualHex.length) {
+    return false;
+  }
+  const a = Buffer.from(expectedHex, 'utf8');
+  const b = Buffer.from(actualHex, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export async function createRazorpayOrder(params: {
   amountPaise: number;
@@ -16,35 +37,41 @@ export async function createRazorpayOrder(params: {
   receipt: string;
   notes?: Record<string, string>;
 }) {
-  try {
-    const amountInt = Math.round(params.amountPaise);
-    const isMock = keyId === 'rzp_test_default_key' || !keySecret || keySecret === 'default_secret_key';
-    if (isMock) {
-      // Mock order generation for local offline prototype evaluation
-      return {
-        id: `order_mock_${Date.now()}`,
-        entity: 'order',
-        amount: amountInt,
-        amount_paid: 0,
-        amount_due: amountInt,
-        currency: params.currency || 'INR',
-        receipt: params.receipt,
-        status: 'created',
-        created_at: Math.floor(Date.now() / 1000),
-      };
-    }
+  const amountInt = Math.round(params.amountPaise);
+  if (!Number.isFinite(amountInt) || amountInt < 100) {
+    throw new Error('Razorpay order amount must be at least 100 paise (₹1).');
+  }
 
-    const order = await razorpayClient.orders.create({
+  if (isMockRazorpayMode()) {
+    return {
+      id: `order_mock_${Date.now()}`,
+      entity: 'order',
       amount: amountInt,
+      amount_paid: 0,
+      amount_due: amountInt,
       currency: params.currency || 'INR',
       receipt: params.receipt,
-      notes: params.notes,
-    });
-    return order;
-  } catch (err: any) {
-    console.error('Error creating Razorpay order:', err);
-    throw err;
+      status: 'created',
+      created_at: Math.floor(Date.now() / 1000),
+    };
   }
+
+  const client = getRazorpayClient();
+  const order = await client.orders.create({
+    amount: amountInt,
+    currency: params.currency || 'INR',
+    receipt: params.receipt,
+    notes: params.notes,
+  });
+  return order;
+}
+
+export async function fetchRazorpayPayment(paymentId: string) {
+  if (isMockRazorpayMode()) {
+    return null;
+  }
+  const client = getRazorpayClient();
+  return client.payments.fetch(paymentId);
 }
 
 export function verifyPaymentSignature(params: {
@@ -52,8 +79,12 @@ export function verifyPaymentSignature(params: {
   paymentId: string;
   signature: string;
 }): boolean {
-  const isMock = keyId === 'rzp_test_default_key' || !keySecret || keySecret === 'default_secret_key';
-  if (isMock && params.signature.startsWith('mock_sig_')) {
+  if (!params.orderId || !params.paymentId || !params.signature) {
+    return false;
+  }
+
+  const { keySecret } = getRazorpayCredentials();
+  if (isMockRazorpayMode() && params.signature.startsWith('mock_sig_')) {
     return true;
   }
 
@@ -62,15 +93,16 @@ export function verifyPaymentSignature(params: {
     .update(`${params.orderId}|${params.paymentId}`)
     .digest('hex');
 
-  return generatedSignature === params.signature;
+  return timingSafeHexEquals(generatedSignature, params.signature);
 }
 
 export function verifyWebhookSignature(body: string, receivedSignature: string): boolean {
-  if (!webhookSecret) return false;
+  const { webhookSecret } = getRazorpayCredentials();
+  if (!webhookSecret || !receivedSignature) return false;
   const expectedSignature = crypto
     .createHmac('sha256', webhookSecret)
     .update(body)
     .digest('hex');
 
-  return expectedSignature === receivedSignature;
+  return timingSafeHexEquals(expectedSignature, receivedSignature);
 }

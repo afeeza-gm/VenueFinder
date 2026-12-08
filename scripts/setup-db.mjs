@@ -131,6 +131,9 @@ async function main() {
         contact_phone VARCHAR(50) NOT NULL,
         contact_email VARCHAR(100) NOT NULL,
         image_url TEXT NULL,
+        commission_percentage DECIMAL(5,2) NOT NULL DEFAULT 10.00,
+        advance_percentage DECIMAL(5,2) NOT NULL DEFAULT 25.00,
+        cleaning_deposit_paise INT NOT NULL DEFAULT 500000,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
@@ -259,6 +262,20 @@ async function main() {
     for (const sql of ddlStatements) {
       await dbConn.query(sql);
     }
+
+    for (const mig of [
+      { column: 'commission_percentage', ddl: 'ALTER TABLE vf_halls ADD COLUMN commission_percentage DECIMAL(5,2) NOT NULL DEFAULT 10.00' },
+      { column: 'advance_percentage', ddl: 'ALTER TABLE vf_halls ADD COLUMN advance_percentage DECIMAL(5,2) NOT NULL DEFAULT 25.00' },
+      { column: 'cleaning_deposit_paise', ddl: 'ALTER TABLE vf_halls ADD COLUMN cleaning_deposit_paise INT NOT NULL DEFAULT 500000' },
+    ]) {
+      const [colRows] = await dbConn.query(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'vf_halls' AND COLUMN_NAME = ?`,
+        [config.database, mig.column]
+      );
+      if (!colRows || colRows.length === 0) {
+        await dbConn.query(mig.ddl);
+      }
+    }
     console.log('✓ Tables & indexes verified.');
 
     // 3. Check records & ensure admin accounts
@@ -327,9 +344,23 @@ async function main() {
         if (seed.halls) {
           for (const h of seed.halls) {
             await dbConn.execute(
-              `INSERT IGNORE INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-              [h.id, h.name, h.location, h.address, h.capacity, h.description, h.rules, h.contactPhone, h.contactEmail, h.imageUrl || null]
+              `INSERT IGNORE INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url, commission_percentage, advance_percentage, cleaning_deposit_paise)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                h.id,
+                h.name,
+                h.location,
+                h.address,
+                h.capacity,
+                h.description,
+                h.rules,
+                h.contactPhone,
+                h.contactEmail,
+                h.imageUrl || null,
+                typeof h.commissionPercentage === 'number' ? h.commissionPercentage : 10,
+                typeof h.advancePercentage === 'number' ? h.advancePercentage : 25,
+                typeof h.cleaningDepositPaise === 'number' ? h.cleaningDepositPaise : 500000,
+              ]
             );
           }
         }

@@ -49,7 +49,7 @@ const globalForMysql = global as unknown as { mysqlPool?: mysql.Pool };
 export function getPool(): mysql.Pool {
   if (!globalForMysql.mysqlPool) {
     const config = parseDatabaseConfig();
-    globalForMysql.mysqlPool = mysql.createPool({
+    const pool = mysql.createPool({
       host: config.host,
       port: config.port,
       user: config.user,
@@ -60,6 +60,15 @@ export function getPool(): mysql.Pool {
       queueLimit: 0,
       dateStrings: true,
     });
+    (pool as unknown as NodeJS.EventEmitter).on('error', (err: Error) => {
+      console.error('[MySQL] Pool error:', err.message);
+    });
+    pool.on('connection', (conn) => {
+      conn.on('error', (err: Error) => {
+        console.error('[MySQL] Connection error:', err.message);
+      });
+    });
+    globalForMysql.mysqlPool = pool;
   }
   return globalForMysql.mysqlPool;
 }
@@ -134,6 +143,9 @@ export async function initSchema(): Promise<void> {
       contact_phone VARCHAR(50) NOT NULL,
       contact_email VARCHAR(100) NOT NULL,
       image_url TEXT NULL,
+      commission_percentage DECIMAL(5,2) NOT NULL DEFAULT 10.00,
+      advance_percentage DECIMAL(5,2) NOT NULL DEFAULT 25.00,
+      cleaning_deposit_paise INT NOT NULL DEFAULT 500000,
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;`,
 
@@ -261,5 +273,34 @@ export async function initSchema(): Promise<void> {
 
   for (const statement of ddlStatements) {
     await pool.query(statement);
+  }
+
+  // Ensure commission_percentage, advance_percentage, and cleaning_deposit_paise columns exist on existing vf_halls tables
+  const hallMigrations: Array<{ column: string; ddl: string }> = [
+    {
+      column: 'commission_percentage',
+      ddl: 'ALTER TABLE vf_halls ADD COLUMN commission_percentage DECIMAL(5,2) NOT NULL DEFAULT 10.00',
+    },
+    {
+      column: 'advance_percentage',
+      ddl: 'ALTER TABLE vf_halls ADD COLUMN advance_percentage DECIMAL(5,2) NOT NULL DEFAULT 25.00',
+    },
+    {
+      column: 'cleaning_deposit_paise',
+      ddl: 'ALTER TABLE vf_halls ADD COLUMN cleaning_deposit_paise INT NOT NULL DEFAULT 500000',
+    },
+  ];
+  for (const mig of hallMigrations) {
+    try {
+      const [colRows] = await pool.query<any[]>(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'vf_halls' AND COLUMN_NAME = ?`,
+        [config.database, mig.column]
+      );
+      if (!colRows || colRows.length === 0) {
+        await pool.query(mig.ddl);
+      }
+    } catch (err: any) {
+      console.warn(`[MySQL] Could not verify/add ${mig.column} column:`, err.message);
+    }
   }
 }

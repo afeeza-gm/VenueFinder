@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { dbService } from '@/lib/db/store';
 import { getVenueZone, formatImageUrl } from '@/lib/venue-utils';
+import { calculateBookingBreakdown } from '@/lib/pricing';
 import {
   MapPin,
   Users,
@@ -43,6 +44,12 @@ export async function generateMetadata({
   const minPrice = venue.timeSlots.length
     ? Math.min(...venue.timeSlots.map((s) => s.basePricePaise))
     : 2500000;
+  const pricing = calculateBookingBreakdown({
+    basePricePaise: minPrice,
+    advancePercentage: venue.advancePercentage,
+    cleaningDepositPaise: venue.cleaningDepositPaise,
+    commissionPercentage: venue.commissionPercentage,
+  });
   const priceFormatted = (minPrice / 100).toLocaleString('en-IN');
   const heroImg = formatImageUrl(venue.imageUrl);
 
@@ -105,6 +112,12 @@ export default async function VenueDetailPage({
   const minPrice = venue.timeSlots.length
     ? Math.min(...venue.timeSlots.map((s) => s.basePricePaise))
     : 2500000;
+  const pricing = calculateBookingBreakdown({
+    basePricePaise: minPrice,
+    advancePercentage: venue.advancePercentage,
+    cleaningDepositPaise: venue.cleaningDepositPaise,
+    commissionPercentage: venue.commissionPercentage,
+  });
 
   // Supplementary photographs for the authentic 5-photo Airbnb grid
   const heroImg = formatImageUrl(venue.imageUrl);
@@ -378,7 +391,7 @@ export default async function VenueDetailPage({
                       <div className="font-bold text-[#222222] text-sm">
                         &#8377;{(slot.basePricePaise / 100).toLocaleString('en-IN')}
                       </div>
-                      <div className="text-[10px] text-[#717171]">25% advance to hold</div>
+                      <div className="text-[10px] text-[#717171]">{pricing.advancePercentage}% advance to hold</div>
                     </div>
                   </div>
                 ))}
@@ -456,21 +469,21 @@ export default async function VenueDetailPage({
               <div className="space-y-2.5 pt-2 border-t border-[#ebebeb] text-xs text-[#717171]">
                 <div className="flex justify-between">
                   <span className="underline">Standard base tariff</span>
-                  <span>&#8377;{(minPrice / 100).toLocaleString('en-IN')}</span>
+                  <span>&#8377;{(pricing.baseTariffPaise / 100).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="underline">Initial advance (25% to lock)</span>
+                  <span className="underline">Initial advance ({pricing.advancePercentage}% to lock)</span>
                   <span className="text-[#222222] font-medium">
-                    &#8377;{((minPrice * 0.25) / 100).toLocaleString('en-IN')}
+                    &#8377;{(pricing.advancePaise / 100).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="underline">Refundable cleaning deposit</span>
-                  <span>&#8377;5,000</span>
+                  <span>&#8377;{(pricing.cleaningDepositPaise / 100).toLocaleString('en-IN')}</span>
                 </div>
                 <div className="pt-2 border-t border-[#ebebeb] flex justify-between font-bold text-sm text-[#222222]">
                   <span>Total reservation fee</span>
-                  <span>&#8377;{((minPrice + 500000) / 100).toLocaleString('en-IN')}</span>
+                  <span>&#8377;{(pricing.totalWithDepositPaise / 100).toLocaleString('en-IN')}</span>
                 </div>
               </div>
 

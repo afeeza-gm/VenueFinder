@@ -149,8 +149,8 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
     if (!payingBooking) return;
 
     const numRupees = parseFloat(paymentAmountRupees);
-    if (isNaN(numRupees) || numRupees < 0) {
-      setPaymentError('Please enter a valid positive payment amount.');
+    if (isNaN(numRupees) || numRupees <= 0) {
+      setPaymentError('Please enter a valid payment amount greater than ₹0.');
       return;
     }
 
@@ -477,7 +477,7 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
                           </>
                         )}
 
-                        {b.status === 'APPROVED_AWAITING_PAYMENT' && (
+                        {(b.status === 'APPROVED_AWAITING_PAYMENT' || b.status === 'PENDING') && (
                           <button
                             disabled={actionLoading}
                             onClick={() => openRecordPaymentModal(b)}
@@ -608,18 +608,34 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
               </div>
             )}
 
-            <div className="pt-2 flex justify-between items-center">
-              <button
-                onClick={() => {
-                  const b = selectedBooking;
-                  setSelectedBooking(null);
-                  openEditBookingModal(b);
-                }}
-                className="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors inline-flex items-center space-x-1.5"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Tariffs & Status</span>
-              </button>
+            <div className="pt-2 flex justify-between items-center gap-2">
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => {
+                    const b = selectedBooking;
+                    setSelectedBooking(null);
+                    openEditBookingModal(b);
+                  }}
+                  className="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors inline-flex items-center space-x-1.5"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Tariffs & Status</span>
+                </button>
+
+                {(selectedBooking.status === 'PENDING' || selectedBooking.status === 'APPROVED_AWAITING_PAYMENT') && (
+                  <button
+                    onClick={() => {
+                      const b = selectedBooking;
+                      setSelectedBooking(null);
+                      openRecordPaymentModal(b);
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-colors inline-flex items-center space-x-1.5"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Record Payment</span>
+                  </button>
+                )}
+              </div>
 
               <button
                 onClick={() => setSelectedBooking(null)}

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { TimeSlot, Hall, Facility } from '@/types';
 import { createManualBookingAction } from '@/app/actions/admin';
+import { calculatePercentagePaise, DEFAULT_ADVANCE_PERCENTAGE } from '@/lib/pricing';
 
 interface NewManualBookingViewProps {
   venues: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
@@ -43,7 +44,12 @@ export default function NewManualBookingView({ venues }: NewManualBookingViewPro
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'OFFLINE_UPI'>('CASH');
 
   const selectedSlot = currentVenue?.timeSlots.find((s) => s.id === slotId);
-  const defaultAdvance = selectedSlot ? Math.round(selectedSlot.basePricePaise * 0.25) : 0;
+  const defaultAdvance = selectedSlot
+    ? calculatePercentagePaise(
+        selectedSlot.basePricePaise,
+        currentVenue?.advancePercentage ?? DEFAULT_ADVANCE_PERCENTAGE
+      )
+    : 0;
   const [amountCollectedPaise, setAmountCollectedPaise] = useState(defaultAdvance);
 
   const [loading, setLoading] = useState(false);
@@ -54,7 +60,12 @@ export default function NewManualBookingView({ venues }: NewManualBookingViewPro
     const v = venues.find((x) => x.id === newVenueId);
     if (v && v.timeSlots.length > 0) {
       setSlotId(v.timeSlots[0].id);
-      setAmountCollectedPaise(Math.round(v.timeSlots[0].basePricePaise * 0.25));
+      setAmountCollectedPaise(
+        calculatePercentagePaise(
+          v.timeSlots[0].basePricePaise,
+          v.advancePercentage ?? DEFAULT_ADVANCE_PERCENTAGE
+        )
+      );
     }
   };
 
@@ -62,7 +73,12 @@ export default function NewManualBookingView({ venues }: NewManualBookingViewPro
     setSlotId(newSlotId);
     const slot = currentVenue?.timeSlots.find((s) => s.id === newSlotId);
     if (slot) {
-      setAmountCollectedPaise(Math.round(slot.basePricePaise * 0.25));
+      setAmountCollectedPaise(
+        calculatePercentagePaise(
+          slot.basePricePaise,
+          currentVenue?.advancePercentage ?? DEFAULT_ADVANCE_PERCENTAGE
+        )
+      );
     }
   };
 

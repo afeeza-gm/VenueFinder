@@ -16,19 +16,22 @@ import {
   TrendingUp,
   XCircle,
 } from 'lucide-react';
-import { Payment, AuditLog, PaymentStatus } from '@/types';
+import { Payment, AuditLog, PaymentStatus, Refund } from '@/types';
 import { issueRefundAction, updatePaymentAction } from '@/app/actions/admin';
 
 interface PaymentsViewProps {
   initialPayments: Payment[];
   initialAuditLogs: AuditLog[];
+  initialRefunds?: Refund[];
 }
 
 export default function PaymentsView({
   initialPayments,
   initialAuditLogs,
+  initialRefunds = [],
 }: PaymentsViewProps) {
   const [payments, setPayments] = useState<Payment[]>(initialPayments);
+  const [refunds, setRefunds] = useState<Refund[]>(initialRefunds);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(initialAuditLogs);
   const [activeTab, setActiveTab] = useState<'PAYMENTS' | 'AUDIT'>('PAYMENTS');
 
@@ -48,17 +51,22 @@ export default function PaymentsView({
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
-  // Real-time KPI Calculations
+  // Real-time KPI Calculations (exact accounting: Net = Gross Paid - Exact Processed Refunds)
   const totalPaidPaise = payments
-    .filter((p) => p.status === 'PAID')
+    .filter((p) => p.status === 'PAID' || p.status === 'REFUNDED')
     .reduce((sum, p) => sum + p.amountPaise, 0);
 
-  const totalRefundedPaise = payments
-    .filter((p) => p.status === 'REFUNDED')
-    .reduce((sum, p) => sum + p.amountPaise, 0);
+  const totalRefundedPaise =
+    refunds.length > 0
+      ? refunds
+          .filter((r) => r.status === 'PROCESSED')
+          .reduce((sum, r) => sum + r.amountPaise, 0)
+      : payments
+          .filter((p) => p.status === 'REFUNDED')
+          .reduce((sum, p) => sum + p.amountPaise, 0);
 
   const netRevenuePaise = Math.max(0, totalPaidPaise - totalRefundedPaise);
-  const completedCount = payments.filter((p) => p.status === 'PAID').length;
+  const completedCount = payments.filter((p) => p.status === 'PAID' || p.status === 'REFUNDED').length;
 
   const openRefundModal = (payment: Payment) => {
     setRefundTarget(payment);
@@ -87,6 +95,7 @@ export default function PaymentsView({
       setPayments((prev) =>
         prev.map((p) => (p.id === refundTarget.id ? { ...p, status: 'REFUNDED' } : p))
       );
+      setRefunds((prev) => [res.refund!, ...prev]);
       setAuditLogs((prev) => [
         {
           id: `log-${Date.now()}`,
@@ -141,6 +150,9 @@ export default function PaymentsView({
       setPayments((prev) =>
         prev.map((p) => (p.id === editTarget.id ? { ...p, ...res.payment } : p))
       );
+      if (res.refund) {
+        setRefunds((prev) => [res.refund!, ...prev]);
+      }
       setAuditLogs((prev) => [
         {
           id: `log-${Date.now()}`,

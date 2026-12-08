@@ -24,6 +24,15 @@ import {
   PaymentStatus,
   BookingStatus,
 } from '@/types';
+import {
+  clampPercentage,
+  normalizePaise,
+  calculatePercentagePaise,
+  calculateCancellationRefund,
+  DEFAULT_ADVANCE_PERCENTAGE,
+  DEFAULT_CLEANING_DEPOSIT_PAISE,
+  DEFAULT_COMMISSION_PERCENTAGE,
+} from '@/lib/pricing';
 
 const STORAGE_FILE = path.join(process.cwd(), 'lib', 'db', 'storage.json');
 
@@ -67,6 +76,7 @@ class MemoryStorage {
   refunds: Refund[] = [];
   maintenance: Maintenance[] = [];
   auditLogs: AuditLog[] = [];
+  webhookEvents: Array<{ id: string; providerEventId: string; eventType: string; processedAt: string }> = [];
 
   constructor() {
     this.load();
@@ -78,7 +88,12 @@ class MemoryStorage {
         const raw = fs.readFileSync(STORAGE_FILE, 'utf-8');
         const data = JSON.parse(raw);
         if (data.halls && data.halls.length > 0) {
-          this.halls = data.halls;
+          this.halls = data.halls.map((h: Hall) => ({
+            ...h,
+            commissionPercentage: clampPercentage(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+            advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+            cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
+          }));
           this.timeSlots = data.timeSlots || [...INITIAL_TIME_SLOTS];
           this.facilities = data.facilities || [...INITIAL_FACILITIES];
           this.settings = new Map(
@@ -102,6 +117,7 @@ class MemoryStorage {
           this.refunds = data.refunds || [];
           this.maintenance = data.maintenance || [...INITIAL_MAINTENANCE];
           this.auditLogs = data.auditLogs || [...INITIAL_AUDIT_LOGS];
+          this.webhookEvents = data.webhookEvents || [];
           return;
         }
       }
@@ -109,7 +125,12 @@ class MemoryStorage {
       console.error('Failed to load storage.json, initializing from default seeds', e);
     }
 
-    this.halls = [...INITIAL_HALLS];
+    this.halls = INITIAL_HALLS.map((h) => ({
+      ...h,
+      commissionPercentage: clampPercentage(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+      advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+      cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
+    }));
     this.timeSlots = [...INITIAL_TIME_SLOTS];
     this.facilities = [...INITIAL_FACILITIES];
     this.settings = new Map(INITIAL_SETTINGS.map((s) => [s.key, s.value]));
@@ -135,6 +156,7 @@ class MemoryStorage {
         refunds: this.refunds,
         maintenance: this.maintenance,
         auditLogs: this.auditLogs,
+        webhookEvents: this.webhookEvents,
       };
       fs.writeFileSync(STORAGE_FILE, JSON.stringify(data, null, 2), 'utf-8');
     } catch (e) {
@@ -151,6 +173,11 @@ const mem = globalMemory.__chms_memory;
 
 let isDbReachable: boolean | null = null;
 let dbAutoSeeded = false;
+let dbInitPromise: Promise<void> | null = null;
+
+function normalizeCommission(val: unknown, fallback = DEFAULT_COMMISSION_PERCENTAGE): number {
+  return clampPercentage(val, fallback);
+}
 
 async function checkDbConnection(): Promise<boolean> {
   try {
@@ -161,9 +188,16 @@ async function checkDbConnection(): Promise<boolean> {
     isDbReachable = true;
 
     if (!dbAutoSeeded) {
-      await initSchema();
-      await autoSeedMysqlIfEmpty();
-      dbAutoSeeded = true;
+      if (!dbInitPromise) {
+        dbInitPromise = (async () => {
+          await initSchema();
+          await autoSeedMysqlIfEmpty();
+          dbAutoSeeded = true;
+        })().finally(() => {
+          dbInitPromise = null;
+        });
+      }
+      await dbInitPromise;
     }
     return true;
   } catch (err: any) {
@@ -199,8 +233,8 @@ async function autoSeedMysqlIfEmpty() {
       // Seed Halls
       for (const h of INITIAL_HALLS) {
         await execute(
-          `INSERT IGNORE INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT IGNORE INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url, commission_percentage, advance_percentage, cleaning_deposit_paise)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             h.id,
             h.name,
@@ -212,6 +246,9 @@ async function autoSeedMysqlIfEmpty() {
             h.contactPhone,
             h.contactEmail,
             h.imageUrl || null,
+            normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+            clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+            normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
           ]
         );
       }
@@ -379,7 +416,10 @@ export const dbService = {
             h.id, h.name, h.location, h.address, h.capacity, h.description, h.rules,
             h.contact_phone AS contactPhone,
             h.contact_email AS contactEmail,
-            h.image_url AS imageUrl
+            h.image_url AS imageUrl,
+            COALESCE(h.commission_percentage, 10) AS commissionPercentage,
+            COALESCE(h.advance_percentage, 25) AS advancePercentage,
+            COALESCE(h.cleaning_deposit_paise, 500000) AS cleaningDepositPaise
           FROM vf_halls h
           WHERE ${whereClauses.join(' AND ')}
           ORDER BY h.name ASC
@@ -404,6 +444,9 @@ export const dbService = {
 
           return halls.map((h) => ({
             ...h,
+            commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+            advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+            cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
             facilities: allFacilities.filter((f) => f.hallId === h.id),
             timeSlots: allSlots.filter((s) => s.hallId === h.id),
           }));
@@ -416,6 +459,9 @@ export const dbService = {
     // Fallback to memory
     let result = mem.halls.map((h) => ({
       ...h,
+      commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+      advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+      cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
       facilities: mem.facilities.filter((f) => f.hallId === h.id),
       timeSlots: mem.timeSlots.filter((s) => s.hallId === h.id),
     }));
@@ -476,7 +522,10 @@ export const dbService = {
             id, name, location, address, capacity, description, rules,
             contact_phone AS contactPhone,
             contact_email AS contactEmail,
-            image_url AS imageUrl
+            image_url AS imageUrl,
+            COALESCE(commission_percentage, 10) AS commissionPercentage,
+            COALESCE(advance_percentage, 25) AS advancePercentage,
+            COALESCE(cleaning_deposit_paise, 500000) AS cleaningDepositPaise
           FROM vf_halls
         `;
         const params: any[] = [];
@@ -501,6 +550,9 @@ export const dbService = {
           );
           return {
             ...h,
+            commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+            advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+            cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
             facilities,
             timeSlots,
           };
@@ -514,6 +566,9 @@ export const dbService = {
     if (!h) return null;
     return {
       ...h,
+      commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+      advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+      cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
       facilities: mem.facilities.filter((f) => f.hallId === h.id),
       timeSlots: mem.timeSlots.filter((s) => s.hallId === h.id),
     };
@@ -531,6 +586,9 @@ export const dbService = {
       contactPhone: string;
       contactEmail: string;
       imageUrl?: string;
+      commissionPercentage?: number;
+      advancePercentage?: number;
+      cleaningDepositPaise?: number;
       facilities?: Array<{ name: string; description?: string }>;
       timeSlots?: Array<{
         label: string;
@@ -543,13 +601,16 @@ export const dbService = {
     adminName: string
   ): Promise<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }> {
     const hallId = `hall-${Date.now()}`;
+    const commissionPercentage = normalizeCommission(data.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE);
+    const advancePercentage = clampPercentage(data.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE);
+    const cleaningDepositPaise = normalizePaise(data.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE);
     const isDb = await checkDbConnection();
 
     if (isDb) {
       try {
         await execute(
-          `INSERT INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url, commission_percentage, advance_percentage, cleaning_deposit_paise)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             hallId,
             data.name,
@@ -561,6 +622,9 @@ export const dbService = {
             data.contactPhone,
             data.contactEmail,
             data.imageUrl || null,
+            commissionPercentage,
+            advancePercentage,
+            cleaningDepositPaise,
           ]
         );
 
@@ -620,6 +684,9 @@ export const dbService = {
           contactPhone: data.contactPhone,
           contactEmail: data.contactEmail,
           imageUrl: data.imageUrl,
+          commissionPercentage,
+          advancePercentage,
+          cleaningDepositPaise,
           facilities: createdFacilities,
           timeSlots: createdSlots,
         };
@@ -640,6 +707,9 @@ export const dbService = {
       contactPhone: data.contactPhone,
       contactEmail: data.contactEmail,
       imageUrl: data.imageUrl || 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1200&auto=format&fit=crop',
+      commissionPercentage,
+      advancePercentage,
+      cleaningDepositPaise,
     };
     mem.halls.push(newHall);
 
@@ -705,6 +775,9 @@ export const dbService = {
       contactPhone?: string;
       contactEmail?: string;
       imageUrl?: string;
+      commissionPercentage?: number;
+      advancePercentage?: number;
+      cleaningDepositPaise?: number;
       facilities?: Array<{ id?: string; name: string; description?: string | null }>;
       timeSlots?: Array<{
         id?: string;
@@ -732,6 +805,18 @@ export const dbService = {
         if (data.contactPhone !== undefined) { fields.push('contact_phone = ?'); params.push(data.contactPhone); }
         if (data.contactEmail !== undefined) { fields.push('contact_email = ?'); params.push(data.contactEmail); }
         if (data.imageUrl !== undefined) { fields.push('image_url = ?'); params.push(data.imageUrl); }
+        if (data.commissionPercentage !== undefined) {
+          fields.push('commission_percentage = ?');
+          params.push(normalizeCommission(data.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE));
+        }
+        if (data.advancePercentage !== undefined) {
+          fields.push('advance_percentage = ?');
+          params.push(clampPercentage(data.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE));
+        }
+        if (data.cleaningDepositPaise !== undefined) {
+          fields.push('cleaning_deposit_paise = ?');
+          params.push(normalizePaise(data.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE));
+        }
 
         if (fields.length > 0) {
           params.push(id);
@@ -791,6 +876,18 @@ export const dbService = {
       contactPhone: data.contactPhone !== undefined ? data.contactPhone : mem.halls[idx].contactPhone,
       contactEmail: data.contactEmail !== undefined ? data.contactEmail : mem.halls[idx].contactEmail,
       imageUrl: data.imageUrl !== undefined ? data.imageUrl : mem.halls[idx].imageUrl,
+      commissionPercentage:
+        data.commissionPercentage !== undefined
+          ? normalizeCommission(data.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE)
+          : normalizeCommission(mem.halls[idx].commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+      advancePercentage:
+        data.advancePercentage !== undefined
+          ? clampPercentage(data.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE)
+          : clampPercentage(mem.halls[idx].advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+      cleaningDepositPaise:
+        data.cleaningDepositPaise !== undefined
+          ? normalizePaise(data.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE)
+          : normalizePaise(mem.halls[idx].cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
     };
 
     if (data.facilities !== undefined) {
@@ -1093,7 +1190,18 @@ export const dbService = {
       return { success: false, error: 'Could not determine venue for selected slot.' };
     }
 
-    // Check availability
+    // Check availability & venue constraints
+    const hall = await this.getHall(hallId);
+    if (!hall) {
+      return { success: false, error: 'Selected venue could not be found.' };
+    }
+    if (data.guestCount <= 0 || data.guestCount > hall.capacity) {
+      return {
+        success: false,
+        error: `Guest count must be between 1 and ${hall.capacity} for ${hall.name}.`,
+      };
+    }
+
     const avail = await this.getAvailability(data.eventDate, hallId);
     const targetSlot = avail.slots.find((s) => s.slot.id === data.slotId);
 
@@ -1102,8 +1210,9 @@ export const dbService = {
     }
 
     const slot = targetSlot.slot;
-    const totalAmount = slot.basePricePaise;
-    const advanceAmount = Math.round(totalAmount * 0.25); // 25% advance
+    const totalAmount = normalizePaise(slot.basePricePaise, 0);
+    const advancePct = clampPercentage(hall.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE);
+    const advanceAmount = calculatePercentagePaise(totalAmount, advancePct);
     const reference = `DK-${data.eventDate.replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
     const newId = `bk-${Date.now()}`;
     const nowIso = new Date().toISOString();
@@ -1450,7 +1559,10 @@ export const dbService = {
     adminId?: string,
     adminName?: string
   ): Promise<{ success: boolean; booking?: Booking; error?: string }> {
-    const holdHours = 48;
+    const settingsList = await this.getSettings();
+    const holdSetting = settingsList.find((s) => s.key.toUpperCase() === 'HOLD_HOURS' || s.key.toUpperCase() === 'HOLD_WINDOW_HOURS');
+    const parsedHold = holdSetting ? parseInt(holdSetting.value, 10) : 48;
+    const holdHours = Number.isFinite(parsedHold) && parsedHold > 0 ? parsedHold : 48;
     const holdExpiresAt = new Date(Date.now() + holdHours * 3600000);
     const isDb = await checkDbConnection();
 
@@ -1460,6 +1572,9 @@ export const dbService = {
         if (rows.length === 0) return { success: false, error: 'Booking not found' };
 
         const b = rows[0];
+        if (b.status !== 'PENDING') {
+          return { success: false, error: `Only PENDING bookings can be approved (current status: ${b.status}).` };
+        }
         const eventDateStr = formatDateString(b.event_date);
         const activeKey = `${b.hall_id}_${eventDateStr}_${b.slot_id}`;
 
@@ -1496,6 +1611,9 @@ export const dbService = {
 
     const b = mem.bookings.find((x) => x.id === bookingId);
     if (!b) return { success: false, error: 'Booking not found' };
+    if (b.status !== 'PENDING') {
+      return { success: false, error: `Only PENDING bookings can be approved (current status: ${b.status}).` };
+    }
 
     const activeKey = `${b.hallId}_${b.eventDate}_${b.slotId}`;
     const conflict = mem.bookings.find(
@@ -1619,7 +1737,16 @@ export const dbService = {
       return { success: false, error: 'Venue not found for selected slot.' };
     }
 
+    const hall = await this.getHall(hallId);
+    if (!hall) {
+      return { success: false, error: 'Venue not found.' };
+    }
+    if (formData.guestCount <= 0 || formData.guestCount > hall.capacity) {
+      return { success: false, error: `Guest count must be between 1 and ${hall.capacity}.` };
+    }
+
     const activeKey = `${hallId}_${formData.eventDate}_${formData.slotId}`;
+    const advancePct = clampPercentage(hall.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE);
     const isDb = await checkDbConnection();
 
     if (isDb) {
@@ -1634,12 +1761,17 @@ export const dbService = {
         }
 
         const slotRows = await query<any>(`SELECT base_price_paise FROM vf_time_slots WHERE id = ?`, [formData.slotId]);
-        const totalAmount = slotRows[0]?.base_price_paise || 2000000;
-        const advanceAmount = Math.round(totalAmount * 0.25);
+        const totalAmount = normalizePaise(slotRows[0]?.base_price_paise, 2000000);
+        const advanceAmount = calculatePercentagePaise(totalAmount, advancePct);
         const reference = `MAN-${formData.eventDate.replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
         const newId = `bk-${Date.now()}`;
         const isPaid = Boolean(formData.markAsPaid || (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0));
-        const collectedAmount = isPaid ? (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0 ? formData.amountCollectedPaise : advanceAmount) : advanceAmount;
+        const maxCollectable = totalAmount + normalizePaise(hall.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE);
+        const requestedCollected = normalizePaise(formData.amountCollectedPaise, advanceAmount);
+        if (isPaid && requestedCollected > maxCollectable) {
+          return { success: false, error: 'Collected amount cannot exceed total slot tariff plus deposit.' };
+        }
+        const collectedAmount = isPaid ? (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0 ? requestedCollected : advanceAmount) : advanceAmount;
         const holdExpiresAt = isPaid ? null : new Date(Date.now() + 48 * 3600000);
         const status = isPaid ? 'CONFIRMED' : 'APPROVED_AWAITING_PAYMENT';
 
@@ -1706,11 +1838,16 @@ export const dbService = {
     }
 
     const slot = mem.timeSlots.find((s) => s.id === formData.slotId);
-    const totalAmount = slot?.basePricePaise || 2000000;
-    const advanceAmount = Math.round(totalAmount * 0.25);
+    const totalAmount = normalizePaise(slot?.basePricePaise, 2000000);
+    const advanceAmount = calculatePercentagePaise(totalAmount, advancePct);
     const reference = `MAN-${formData.eventDate.replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
     const isPaid = Boolean(formData.markAsPaid || (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0));
-    const collectedAmount = isPaid ? (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0 ? formData.amountCollectedPaise : advanceAmount) : advanceAmount;
+    const maxCollectable = totalAmount + normalizePaise(hall.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE);
+    const requestedCollected = normalizePaise(formData.amountCollectedPaise, advanceAmount);
+    if (isPaid && requestedCollected > maxCollectable) {
+      return { success: false, error: 'Collected amount cannot exceed total slot tariff plus deposit.' };
+    }
+    const collectedAmount = isPaid ? (formData.amountCollectedPaise !== undefined && formData.amountCollectedPaise > 0 ? requestedCollected : advanceAmount) : advanceAmount;
 
     const newBooking: Booking = {
       id: `bk-${Date.now()}`,
@@ -1753,6 +1890,149 @@ export const dbService = {
     return { success: true, booking: newBooking };
   },
 
+  // Track created Razorpay order prior to checkout completion
+  async recordOrderCreated(data: {
+    bookingId: string;
+    razorpayOrderId: string;
+    amountPaise: number;
+  }): Promise<Payment> {
+    const isDb = await checkDbConnection();
+    const paymentId = `pay-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+
+    if (isDb) {
+      try {
+        await execute(
+          `INSERT INTO vf_payments (id, booking_id, razorpay_order_id, amount_paise, currency, status, method, created_at)
+           VALUES (?, ?, ?, ?, 'INR', 'CREATED', 'RAZORPAY', NOW())
+           ON DUPLICATE KEY UPDATE amount_paise = VALUES(amount_paise)`,
+          [paymentId, data.bookingId, data.razorpayOrderId, data.amountPaise]
+        );
+      } catch (err) {
+        console.error('[MySQL] recordOrderCreated error:', err);
+      }
+    }
+
+    const existingIdx = mem.payments.findIndex((p) => p.razorpayOrderId === data.razorpayOrderId);
+    if (existingIdx !== -1) {
+      mem.payments[existingIdx].amountPaise = data.amountPaise;
+      mem.save();
+      return mem.payments[existingIdx];
+    }
+
+    const created: Payment = {
+      id: paymentId,
+      bookingId: data.bookingId,
+      razorpayOrderId: data.razorpayOrderId,
+      amountPaise: data.amountPaise,
+      currency: 'INR',
+      status: 'CREATED',
+      method: 'RAZORPAY',
+      createdAt: nowIso,
+    };
+    mem.payments.push(created);
+    mem.save();
+    return created;
+  },
+
+  async getPaymentByOrderId(razorpayOrderId: string): Promise<Payment | null> {
+    const isDb = await checkDbConnection();
+    if (isDb) {
+      try {
+        const rows = await query<any>(
+          `SELECT id, booking_id AS bookingId, razorpay_order_id AS razorpayOrderId,
+                  razorpay_payment_id AS razorpayPaymentId, amount_paise AS amountPaise,
+                  currency, status, method, paid_at AS paidAt, raw_event AS rawEvent, created_at AS createdAt
+           FROM vf_payments WHERE razorpay_order_id = ? LIMIT 1`,
+          [razorpayOrderId]
+        );
+        if (rows.length > 0) {
+          const p = rows[0];
+          return {
+            ...p,
+            paidAt: formatIsoString(p.paidAt),
+            createdAt: formatIsoString(p.createdAt) || '',
+          };
+        }
+      } catch (err) {
+        console.error('[MySQL] getPaymentByOrderId error:', err);
+      }
+    }
+    return mem.payments.find((p) => p.razorpayOrderId === razorpayOrderId) || null;
+  },
+
+  async markPaymentFailed(data: {
+    bookingId?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    rawEvent?: any;
+  }) {
+    const isDb = await checkDbConnection();
+    if (isDb) {
+      try {
+        if (data.razorpayOrderId) {
+          await execute(
+            `UPDATE vf_payments SET status = 'FAILED', razorpay_payment_id = COALESCE(?, razorpay_payment_id), raw_event = ?
+             WHERE razorpay_order_id = ? AND status = 'CREATED'`,
+            [data.razorpayPaymentId || null, data.rawEvent ? JSON.stringify(data.rawEvent) : null, data.razorpayOrderId]
+          );
+        }
+      } catch (err) {
+        console.error('[MySQL] markPaymentFailed error:', err);
+      }
+    }
+    if (data.razorpayOrderId) {
+      const p = mem.payments.find((x) => x.razorpayOrderId === data.razorpayOrderId && x.status === 'CREATED');
+      if (p) {
+        p.status = 'FAILED';
+        if (data.razorpayPaymentId) p.razorpayPaymentId = data.razorpayPaymentId;
+        if (data.rawEvent) p.rawEvent = data.rawEvent;
+        mem.save();
+      }
+    }
+  },
+
+  async hasWebhookEventProcessed(providerEventId: string): Promise<boolean> {
+    const isDb = await checkDbConnection();
+    if (isDb) {
+      try {
+        const rows = await query<any>(
+          `SELECT id FROM vf_webhook_events WHERE provider_event_id = ? LIMIT 1`,
+          [providerEventId]
+        );
+        return rows.length > 0;
+      } catch (err) {
+        console.error('[MySQL] hasWebhookEventProcessed error:', err);
+      }
+    }
+    return mem.webhookEvents.some((e) => e.providerEventId === providerEventId);
+  },
+
+  async recordWebhookEvent(providerEventId: string, eventType: string): Promise<void> {
+    const isDb = await checkDbConnection();
+    const id = `wh-${Date.now()}`;
+    if (isDb) {
+      try {
+        await execute(
+          `INSERT IGNORE INTO vf_webhook_events (id, provider_event_id, event_type, processed_at)
+           VALUES (?, ?, ?, NOW())`,
+          [id, providerEventId, eventType]
+        );
+      } catch (err) {
+        console.error('[MySQL] recordWebhookEvent error:', err);
+      }
+    }
+    if (!mem.webhookEvents.some((e) => e.providerEventId === providerEventId)) {
+      mem.webhookEvents.push({
+        id,
+        providerEventId,
+        eventType,
+        processedAt: new Date().toISOString(),
+      });
+      mem.save();
+    }
+  },
+
   // Confirm payment via Razorpay
   async confirmPayment(data: {
     bookingId: string;
@@ -1774,7 +2054,7 @@ export const dbService = {
         // Idempotency: If this payment was already recorded, return confirmed booking without duplicating
         if (data.razorpayPaymentId) {
           const existing = await query<any>(
-            `SELECT id FROM vf_payments WHERE razorpay_payment_id = ? LIMIT 1`,
+            `SELECT id FROM vf_payments WHERE razorpay_payment_id = ? AND status = 'PAID' LIMIT 1`,
             [data.razorpayPaymentId]
           );
           if (existing.length > 0) {
@@ -1783,21 +2063,55 @@ export const dbService = {
           }
         }
 
+        if (b.status !== 'APPROVED_AWAITING_PAYMENT') {
+          return {
+            success: false,
+            error: `Booking cannot accept payment in status ${b.status}.`,
+          };
+        }
+
+        if (b.hold_expires_at && new Date(b.hold_expires_at).getTime() < Date.now()) {
+          await this.autoReleaseExpiredHolds();
+          return { success: false, error: 'Payment hold window has expired.' };
+        }
+
+        const expectedAmount = normalizePaise(b.advance_amount_paise, 0);
+        const paymentAmount = data.amountPaise !== undefined ? normalizePaise(data.amountPaise, 0) : expectedAmount;
+        if (paymentAmount < expectedAmount) {
+          return {
+            success: false,
+            error: `Paid amount (${paymentAmount} paise) is less than required advance (${expectedAmount} paise).`,
+          };
+        }
+
         const eventDateStr = formatDateString(b.event_date);
         const activeKey = `${b.hall_id}_${eventDateStr}_${b.slot_id}`;
+
+        const conflicts = await query<any>(
+          `SELECT id FROM vf_bookings WHERE id != ? AND active_slot_key = ? LIMIT 1`,
+          [data.bookingId, activeKey]
+        );
+        if (conflicts.length > 0) {
+          return { success: false, error: 'Slot lock conflict detected with another booking.' };
+        }
 
         await execute(
           `UPDATE vf_bookings SET status = 'CONFIRMED', active_slot_key = ?, hold_expires_at = NULL, updated_at = NOW() WHERE id = ?`,
           [activeKey, data.bookingId]
         );
 
-        const paymentAmount = data.amountPaise || b.advance_amount_paise;
         const paymentId = `pay-${Date.now()}`;
 
         await execute(
           `INSERT INTO vf_payments (id, booking_id, razorpay_order_id, razorpay_payment_id, amount_paise, currency, status, method, paid_at, raw_event, created_at)
            VALUES (?, ?, ?, ?, ?, 'INR', 'PAID', ?, NOW(), ?, NOW())
-           ON DUPLICATE KEY UPDATE status = 'PAID', paid_at = NOW()`,
+           ON DUPLICATE KEY UPDATE
+             razorpay_payment_id = VALUES(razorpay_payment_id),
+             amount_paise = VALUES(amount_paise),
+             status = 'PAID',
+             method = VALUES(method),
+             paid_at = NOW(),
+             raw_event = VALUES(raw_event)`,
           [
             paymentId,
             data.bookingId,
@@ -1840,33 +2154,74 @@ export const dbService = {
 
     // Idempotency check for memory fallback
     if (data.razorpayPaymentId) {
-      const existing = mem.payments.find((p) => p.razorpayPaymentId === data.razorpayPaymentId);
+      const existing = mem.payments.find(
+        (p) => p.razorpayPaymentId === data.razorpayPaymentId && p.status === 'PAID'
+      );
       if (existing) {
         return { success: true, booking: b };
       }
     }
 
+    if (b.status !== 'APPROVED_AWAITING_PAYMENT') {
+      return {
+        success: false,
+        error: `Booking cannot accept payment in status ${b.status}.`,
+      };
+    }
+
+    if (b.holdExpiresAt && new Date(b.holdExpiresAt).getTime() < Date.now()) {
+      await this.autoReleaseExpiredHolds();
+      return { success: false, error: 'Payment hold window has expired.' };
+    }
+
+    const expectedAmount = normalizePaise(b.advanceAmountPaise, 0);
+    const paymentAmount = data.amountPaise !== undefined ? normalizePaise(data.amountPaise, 0) : expectedAmount;
+    if (paymentAmount < expectedAmount) {
+      return {
+        success: false,
+        error: `Paid amount (${paymentAmount} paise) is less than required advance (${expectedAmount} paise).`,
+      };
+    }
+
+    const activeKey = `${b.hallId}_${b.eventDate}_${b.slotId}`;
+    const conflict = mem.bookings.find((x) => x.id !== b.id && x.activeSlotKey === activeKey);
+    if (conflict) {
+      return { success: false, error: 'Slot lock conflict detected with another booking.' };
+    }
+
     b.status = 'CONFIRMED';
-    b.activeSlotKey = `${b.hallId}_${b.eventDate}_${b.slotId}`;
+    b.activeSlotKey = activeKey;
     b.holdExpiresAt = null;
     b.updatedAt = new Date().toISOString();
 
-    const paymentAmount = data.amountPaise || b.advanceAmountPaise;
-    const paymentId = `pay-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+    const existingOrderPayment = data.razorpayOrderId
+      ? mem.payments.find((p) => p.razorpayOrderId === data.razorpayOrderId)
+      : undefined;
 
-    mem.payments.push({
-      id: paymentId,
-      bookingId: b.id,
-      razorpayOrderId: data.razorpayOrderId,
-      razorpayPaymentId: data.razorpayPaymentId,
-      amountPaise: paymentAmount,
-      currency: 'INR',
-      status: 'PAID',
-      method: data.method || 'RAZORPAY',
-      paidAt: new Date().toISOString(),
-      rawEvent: data.rawEvent,
-      createdAt: new Date().toISOString(),
-    });
+    const paymentId = existingOrderPayment?.id || `pay-${Date.now()}`;
+    if (existingOrderPayment) {
+      existingOrderPayment.razorpayPaymentId = data.razorpayPaymentId;
+      existingOrderPayment.amountPaise = paymentAmount;
+      existingOrderPayment.status = 'PAID';
+      existingOrderPayment.method = data.method || 'RAZORPAY';
+      existingOrderPayment.paidAt = nowIso;
+      existingOrderPayment.rawEvent = data.rawEvent;
+    } else {
+      mem.payments.push({
+        id: paymentId,
+        bookingId: b.id,
+        razorpayOrderId: data.razorpayOrderId,
+        razorpayPaymentId: data.razorpayPaymentId,
+        amountPaise: paymentAmount,
+        currency: 'INR',
+        status: 'PAID',
+        method: data.method || 'RAZORPAY',
+        paidAt: nowIso,
+        rawEvent: data.rawEvent,
+        createdAt: nowIso,
+      });
+    }
 
     mem.auditLogs.push({
       id: `log-${Date.now()}`,
@@ -1920,6 +2275,26 @@ export const dbService = {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   },
 
+  async getRefunds(): Promise<Refund[]> {
+    const isDb = await checkDbConnection();
+    if (isDb) {
+      try {
+        const rows = await query<any>(
+          `SELECT id, payment_id AS paymentId, razorpay_refund_id AS razorpayRefundId,
+                  amount_paise AS amountPaise, status, reason, created_at AS createdAt
+           FROM vf_refunds ORDER BY created_at DESC`
+        );
+        return rows.map((r) => ({
+          ...r,
+          createdAt: formatIsoString(r.createdAt) || '',
+        }));
+      } catch (err) {
+        console.error('[MySQL] getRefunds error:', err);
+      }
+    }
+    return [...mem.refunds].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
   // Cancel booking with refund calculation
   async cancelBooking(
     bookingId: string,
@@ -1927,6 +2302,16 @@ export const dbService = {
     roleOrAdminId?: string,
     adminName?: string
   ): Promise<{ success: boolean; error?: string; refundEligibility?: any }> {
+    const settingsList = await this.getSettings();
+    const fullDaysSetting = settingsList.find(
+      (s) => s.key.toUpperCase() === 'CANCELLATION_FULL_DAYS' || s.key.toUpperCase() === 'CANCELLATION_FULL_REFUND_DAYS'
+    );
+    const partialDaysSetting = settingsList.find(
+      (s) => s.key.toUpperCase() === 'CANCELLATION_PARTIAL_DAYS' || s.key.toUpperCase() === 'CANCELLATION_PARTIAL_REFUND_DAYS'
+    );
+    const fullRefundDays = fullDaysSetting ? parseInt(fullDaysSetting.value, 10) : 7;
+    const partialRefundDays = partialDaysSetting ? parseInt(partialDaysSetting.value, 10) : 3;
+
     const isDb = await checkDbConnection();
 
     if (isDb) {
@@ -1935,23 +2320,26 @@ export const dbService = {
         if (rows.length === 0) return { success: false, error: 'Booking not found' };
 
         const b = rows[0];
+        if (['CANCELLED', 'REJECTED', 'EXPIRED', 'COMPLETED'].includes(b.status)) {
+          return { success: false, error: `Booking is already ${b.status} and cannot be cancelled.` };
+        }
         const eventDateStr = formatDateString(b.event_date);
         const daysUntilEvent = Math.ceil(
           (new Date(eventDateStr).getTime() - Date.now()) / 86400000
         );
 
-        let refundPercentage = 0;
-        let policyNote = 'Cancelled under 3 days prior to event; advance non-refundable.';
+        const paidRows = await query<any>(
+          `SELECT COALESCE(SUM(amount_paise), 0) AS totalPaid FROM vf_payments WHERE booking_id = ? AND status = 'PAID'`,
+          [bookingId]
+        );
+        const actualPaidPaise = normalizePaise(paidRows[0]?.totalPaid, 0);
 
-        if (daysUntilEvent >= 7) {
-          refundPercentage = 100;
-          policyNote = 'Cancelled 7+ days in advance: 100% advance refund eligible.';
-        } else if (daysUntilEvent >= 3) {
-          refundPercentage = 50;
-          policyNote = 'Cancelled 3–7 days in advance: 50% advance refund eligible.';
-        }
-
-        const eligibleRefundPaise = Math.round((b.advance_amount_paise * refundPercentage) / 100);
+        const { refundPercentage, eligibleRefundPaise, policyNote } = calculateCancellationRefund({
+          advancePaidPaise: actualPaidPaise > 0 ? actualPaidPaise : normalizePaise(b.advance_amount_paise, 0),
+          daysUntilEvent,
+          fullRefundDays,
+          partialRefundDays,
+        });
 
         await execute(
           `UPDATE vf_bookings SET status = 'CANCELLED', active_slot_key = NULL, hold_expires_at = NULL, updated_at = NOW() WHERE id = ?`,
@@ -1989,23 +2377,24 @@ export const dbService = {
     // Mem fallback
     const b = mem.bookings.find((x) => x.id === bookingId);
     if (!b) return { success: false, error: 'Booking not found' };
+    if (['CANCELLED', 'REJECTED', 'EXPIRED', 'COMPLETED'].includes(b.status)) {
+      return { success: false, error: `Booking is already ${b.status} and cannot be cancelled.` };
+    }
 
     const daysUntilEvent = Math.ceil(
       (new Date(b.eventDate).getTime() - Date.now()) / 86400000
     );
 
-    let refundPercentage = 0;
-    let policyNote = 'Cancelled under 3 days prior to event; advance non-refundable.';
+    const actualPaidPaise = mem.payments
+      .filter((p) => p.bookingId === bookingId && p.status === 'PAID')
+      .reduce((sum, p) => sum + normalizePaise(p.amountPaise, 0), 0);
 
-    if (daysUntilEvent >= 7) {
-      refundPercentage = 100;
-      policyNote = 'Cancelled 7+ days in advance: 100% advance refund eligible.';
-    } else if (daysUntilEvent >= 3) {
-      refundPercentage = 50;
-      policyNote = 'Cancelled 3–7 days in advance: 50% advance refund eligible.';
-    }
-
-    const eligibleRefundPaise = Math.round((b.advanceAmountPaise * refundPercentage) / 100);
+    const { refundPercentage, eligibleRefundPaise, policyNote } = calculateCancellationRefund({
+      advancePaidPaise: actualPaidPaise > 0 ? actualPaidPaise : normalizePaise(b.advanceAmountPaise, 0),
+      daysUntilEvent,
+      fullRefundDays,
+      partialRefundDays,
+    });
 
     b.status = 'CANCELLED';
     b.activeSlotKey = undefined;
@@ -2042,63 +2431,110 @@ export const dbService = {
     adminName?: string
   ): Promise<{ success: boolean; refund?: any; error?: string }> {
     const paymentId = typeof paymentIdOrData === 'string' ? paymentIdOrData : paymentIdOrData.paymentId;
-    const effectiveAmount = typeof paymentIdOrData === 'string' ? (amountPaise || 0) : paymentIdOrData.amountPaise;
+    const effectiveAmount = normalizePaise(
+      typeof paymentIdOrData === 'string' ? (amountPaise || 0) : paymentIdOrData.amountPaise,
+      0
+    );
     const effectiveReason = typeof paymentIdOrData === 'string' ? (reason || 'Admin refund') : paymentIdOrData.reason;
+
+    if (effectiveAmount <= 0) {
+      return { success: false, error: 'Refund amount must be greater than zero.' };
+    }
 
     const isDb = await checkDbConnection();
     if (isDb) {
       try {
         let pId = paymentId;
         if (!pId && typeof paymentIdOrData === 'object' && paymentIdOrData.bookingId) {
-          const pays = await query<any>(`SELECT id FROM vf_payments WHERE booking_id = ? LIMIT 1`, [paymentIdOrData.bookingId]);
+          const pays = await query<any>(`SELECT id FROM vf_payments WHERE booking_id = ? AND status = 'PAID' LIMIT 1`, [paymentIdOrData.bookingId]);
           if (pays.length > 0) pId = pays[0].id;
         }
 
-        if (pId) {
-          const refundId = `ref-${Date.now()}`;
-          await execute(
-            `INSERT INTO vf_refunds (id, payment_id, amount_paise, status, reason, created_at)
-             VALUES (?, ?, ?, 'PROCESSED', ?, NOW())`,
-            [refundId, pId, effectiveAmount, effectiveReason]
-          );
+        if (!pId) {
+          return { success: false, error: 'Payment record not found.' };
+        }
 
-          // Update payment status in database
-          await execute(
-            `UPDATE vf_payments SET status = 'REFUNDED' WHERE id = ?`,
-            [pId]
-          );
+        const payRows = await query<any>(`SELECT * FROM vf_payments WHERE id = ? LIMIT 1`, [pId]);
+        if (payRows.length === 0) {
+          return { success: false, error: 'Payment record not found.' };
+        }
+        const payRow = payRows[0];
+        if (payRow.status !== 'PAID') {
+          return { success: false, error: `Only PAID payments can be refunded (current status: ${payRow.status}).` };
+        }
 
-          await execute(
-            `INSERT INTO vf_audit_logs (id, admin_id, admin_name, entity_type, entity_id, action, new_value)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [`log-${Date.now()}`, adminId || null, adminName || null, 'Refund', refundId, 'REFUND', JSON.stringify({ paymentId: pId, amountPaise: effectiveAmount, reason: effectiveReason })]
-          ).catch(() => {});
-
+        const existingRefunds = await query<any>(
+          `SELECT COALESCE(SUM(amount_paise), 0) AS refundedTotal FROM vf_refunds WHERE payment_id = ? AND status = 'PROCESSED'`,
+          [pId]
+        );
+        const alreadyRefunded = normalizePaise(existingRefunds[0]?.refundedTotal, 0);
+        const maxRefundable = Math.max(0, normalizePaise(payRow.amount_paise, 0) - alreadyRefunded);
+        if (effectiveAmount > maxRefundable) {
           return {
-            success: true,
-            refund: {
-              id: refundId,
-              paymentId: pId,
-              amountPaise: effectiveAmount,
-              reason: effectiveReason,
-              status: 'PROCESSED',
-              createdAt: new Date().toISOString(),
-            },
+            success: false,
+            error: `Refund amount (${effectiveAmount} paise) exceeds remaining refundable balance (${maxRefundable} paise).`,
           };
         }
+
+        const refundId = `ref-${Date.now()}`;
+        await execute(
+          `INSERT INTO vf_refunds (id, payment_id, amount_paise, status, reason, created_at)
+           VALUES (?, ?, ?, 'PROCESSED', ?, NOW())`,
+          [refundId, pId, effectiveAmount, effectiveReason]
+        );
+
+        // Mark payment REFUNDED
+        await execute(
+          `UPDATE vf_payments SET status = 'REFUNDED' WHERE id = ?`,
+          [pId]
+        );
+
+        await execute(
+          `INSERT INTO vf_audit_logs (id, admin_id, admin_name, entity_type, entity_id, action, new_value)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [`log-${Date.now()}`, adminId || null, adminName || null, 'Refund', refundId, 'REFUND', JSON.stringify({ paymentId: pId, amountPaise: effectiveAmount, reason: effectiveReason })]
+        ).catch(() => {});
+
+        return {
+          success: true,
+          refund: {
+            id: refundId,
+            paymentId: pId,
+            amountPaise: effectiveAmount,
+            reason: effectiveReason,
+            status: 'PROCESSED',
+            createdAt: new Date().toISOString(),
+          },
+        };
       } catch (err: any) {
         console.error('[MySQL] issueRefund error:', err);
       }
     }
 
     const targetPayment = mem.payments.find((p) => p.id === paymentId);
-    if (targetPayment) {
-      targetPayment.status = 'REFUNDED';
+    if (!targetPayment) {
+      return { success: false, error: 'Payment record not found.' };
     }
+    if (targetPayment.status !== 'PAID') {
+      return { success: false, error: `Only PAID payments can be refunded (current status: ${targetPayment.status}).` };
+    }
+
+    const alreadyRefunded = mem.refunds
+      .filter((r) => r.paymentId === targetPayment.id && r.status === 'PROCESSED')
+      .reduce((sum, r) => sum + normalizePaise(r.amountPaise, 0), 0);
+    const maxRefundable = Math.max(0, normalizePaise(targetPayment.amountPaise, 0) - alreadyRefunded);
+    if (effectiveAmount > maxRefundable) {
+      return {
+        success: false,
+        error: `Refund amount (${effectiveAmount} paise) exceeds remaining refundable balance (${maxRefundable} paise).`,
+      };
+    }
+
+    targetPayment.status = 'REFUNDED';
 
     const ref = {
       id: `ref-${Date.now()}`,
-      paymentId: paymentId || 'pay-mock',
+      paymentId: targetPayment.id,
       amountPaise: effectiveAmount,
       reason: effectiveReason,
       status: 'PROCESSED',
@@ -2121,17 +2557,43 @@ export const dbService = {
     },
     adminId?: string,
     adminName?: string
-  ): Promise<{ success: boolean; payment?: Payment; error?: string }> {
+  ): Promise<{ success: boolean; payment?: Payment; refund?: Refund; error?: string }> {
+    if (data.amountPaise !== undefined && (!Number.isFinite(data.amountPaise) || data.amountPaise < 0)) {
+      return { success: false, error: 'Payment amount must be a valid non-negative value.' };
+    }
+    const normalizedAmount = data.amountPaise !== undefined ? normalizePaise(data.amountPaise, 0) : undefined;
     const isDb = await checkDbConnection();
     const nowIso = new Date().toISOString();
 
     if (isDb) {
       try {
+        const existingRows = await query<any>(
+          `SELECT p.*, b.reference AS booking_reference, b.hall_id, b.event_date, b.slot_id
+           FROM vf_payments p
+           LEFT JOIN vf_bookings b ON p.booking_id = b.id
+           WHERE p.id = ? LIMIT 1`,
+          [paymentId]
+        );
+        if (existingRows.length === 0) return { success: false, error: 'Payment record not found.' };
+        const existing = existingRows[0];
+
+        if (data.status === 'PAID' && existing.booking_id) {
+          const eventDateStr = formatDateString(existing.event_date);
+          const activeKey = `${existing.hall_id}_${eventDateStr}_${existing.slot_id}`;
+          const conflicts = await query<any>(
+            `SELECT id FROM vf_bookings WHERE id != ? AND active_slot_key = ? LIMIT 1`,
+            [existing.booking_id, activeKey]
+          );
+          if (conflicts.length > 0) {
+            return { success: false, error: 'Cannot mark as PAID: slot is already locked by another booking.' };
+          }
+        }
+
         const fields: string[] = [];
         const params: any[] = [];
-        if (data.amountPaise !== undefined) {
+        if (normalizedAmount !== undefined) {
           fields.push('amount_paise = ?');
-          params.push(data.amountPaise);
+          params.push(normalizedAmount);
         }
         if (data.status !== undefined) {
           fields.push('status = ?');
@@ -2150,23 +2612,48 @@ export const dbService = {
           await execute(`UPDATE vf_payments SET ${fields.join(', ')} WHERE id = ?`, params);
         }
 
-        const pays = await query<any>(`SELECT * FROM vf_payments WHERE id = ? LIMIT 1`, [paymentId]);
-        if (pays.length === 0) return { success: false, error: 'Payment record not found.' };
+        const pays = await query<any>(
+          `SELECT p.*, b.reference AS booking_reference, b.hall_id, b.event_date, b.slot_id
+           FROM vf_payments p
+           LEFT JOIN vf_bookings b ON p.booking_id = b.id
+           WHERE p.id = ? LIMIT 1`,
+          [paymentId]
+        );
         const p = pays[0];
+        let createdRefund: Refund | undefined;
 
         // Synchronize associated booking status & advance payment
         if (p.booking_id) {
           if (data.status === 'PAID') {
+            const eventDateStr = formatDateString(p.event_date);
+            const activeKey = `${p.hall_id}_${eventDateStr}_${p.slot_id}`;
             await execute(
-              `UPDATE vf_bookings SET status = 'CONFIRMED', advance_amount_paise = ?, updated_at = NOW() WHERE id = ?`,
-              [data.amountPaise !== undefined ? data.amountPaise : p.amount_paise, p.booking_id]
+              `UPDATE vf_bookings SET status = 'CONFIRMED', active_slot_key = ?, hold_expires_at = NULL, advance_amount_paise = ?, updated_at = NOW() WHERE id = ?`,
+              [activeKey, normalizedAmount !== undefined ? normalizedAmount : p.amount_paise, p.booking_id]
             );
           } else if (data.status === 'REFUNDED') {
-            await execute(
-              `INSERT INTO vf_refunds (id, payment_id, amount_paise, status, reason, created_at)
-               VALUES (?, ?, ?, 'PROCESSED', ?, NOW())`,
-              [`ref-${Date.now()}`, paymentId, data.amountPaise || p.amount_paise, data.reason || 'Admin marked payment as REFUNDED']
-            ).catch(() => {});
+            const existingRefundRows = await query<any>(
+              `SELECT id FROM vf_refunds WHERE payment_id = ? AND status = 'PROCESSED' LIMIT 1`,
+              [paymentId]
+            );
+            if (existingRefundRows.length === 0) {
+              const refId = `ref-${Date.now()}`;
+              const refAmt = normalizedAmount !== undefined ? normalizedAmount : p.amount_paise;
+              const refReason = data.reason || 'Admin marked payment as REFUNDED';
+              await execute(
+                `INSERT INTO vf_refunds (id, payment_id, amount_paise, status, reason, created_at)
+                 VALUES (?, ?, ?, 'PROCESSED', ?, NOW())`,
+                [refId, paymentId, refAmt, refReason]
+              ).catch(() => {});
+              createdRefund = {
+                id: refId,
+                paymentId,
+                amountPaise: refAmt,
+                status: 'PROCESSED',
+                reason: refReason,
+                createdAt: nowIso,
+              };
+            }
           }
         }
 
@@ -2191,6 +2678,7 @@ export const dbService = {
             paidAt: formatIsoString(p.paid_at),
             createdAt: formatIsoString(p.created_at) || nowIso,
           },
+          refund: createdRefund,
         };
       } catch (err: any) {
         console.error('[MySQL] updatePayment error:', err);
@@ -2201,33 +2689,50 @@ export const dbService = {
     const p = mem.payments.find((x) => x.id === paymentId);
     if (!p) return { success: false, error: 'Payment not found.' };
 
-    if (data.amountPaise !== undefined) p.amountPaise = data.amountPaise;
+    const b = mem.bookings.find((bk) => bk.id === p.bookingId);
+    if (data.status === 'PAID' && b) {
+      const activeKey = `${b.hallId}_${b.eventDate}_${b.slotId}`;
+      const conflict = mem.bookings.find((x) => x.id !== b.id && x.activeSlotKey === activeKey);
+      if (conflict) {
+        return { success: false, error: 'Cannot mark as PAID: slot is already locked by another booking.' };
+      }
+    }
+
+    if (normalizedAmount !== undefined) p.amountPaise = normalizedAmount;
     if (data.status !== undefined) {
       p.status = data.status;
       if (data.status === 'PAID' && !p.paidAt) p.paidAt = nowIso;
     }
     if (data.method !== undefined) p.method = data.method;
 
-    const b = mem.bookings.find((bk) => bk.id === p.bookingId);
     if (b) {
       if (data.status === 'PAID') {
         b.status = 'CONFIRMED';
-        if (data.amountPaise !== undefined) {
-          b.advanceAmountPaise = data.amountPaise;
+        b.activeSlotKey = `${b.hallId}_${b.eventDate}_${b.slotId}`;
+        b.holdExpiresAt = null;
+        if (normalizedAmount !== undefined) {
+          b.advanceAmountPaise = normalizedAmount;
         }
         b.updatedAt = nowIso;
       }
     }
 
+    let createdRefund: Refund | undefined;
     if (data.status === 'REFUNDED') {
-      mem.refunds.push({
-        id: `ref-${Date.now()}`,
-        paymentId,
-        amountPaise: data.amountPaise !== undefined ? data.amountPaise : p.amountPaise,
-        status: 'PROCESSED',
-        reason: data.reason || 'Admin marked payment as REFUNDED',
-        createdAt: nowIso,
-      });
+      const existingRefund = mem.refunds.find(
+        (r) => r.paymentId === paymentId && r.status === 'PROCESSED'
+      );
+      if (!existingRefund) {
+        createdRefund = {
+          id: `ref-${Date.now()}`,
+          paymentId,
+          amountPaise: normalizedAmount !== undefined ? normalizedAmount : p.amountPaise,
+          status: 'PROCESSED',
+          reason: data.reason || 'Admin marked payment as REFUNDED',
+          createdAt: nowIso,
+        };
+        mem.refunds.push(createdRefund);
+      }
     }
 
     mem.auditLogs.push({
@@ -2242,7 +2747,11 @@ export const dbService = {
     });
 
     mem.save();
-    return { success: true, payment: p };
+    return {
+      success: true,
+      payment: { ...p, bookingReference: b?.reference },
+      refund: createdRefund,
+    };
   },
 
   // Record an offline payment for a booking
@@ -2256,6 +2765,11 @@ export const dbService = {
     adminId?: string,
     adminName?: string
   ): Promise<{ success: boolean; booking?: Booking; payment?: Payment; error?: string }> {
+    const amountPaise = normalizePaise(data.amountPaise, 0);
+    if (!Number.isFinite(data.amountPaise) || amountPaise <= 0) {
+      return { success: false, error: 'Collected payment amount must be greater than zero.' };
+    }
+
     const isDb = await checkDbConnection();
     const paymentId = `pay-${Date.now()}`;
     const nowIso = new Date().toISOString();
@@ -2266,21 +2780,47 @@ export const dbService = {
         if (rows.length === 0) return { success: false, error: 'Booking not found.' };
         const b = rows[0];
 
+        if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(b.status)) {
+          return { success: false, error: `Cannot record payment for a ${b.status} booking.` };
+        }
+
+        const eventDateStr = formatDateString(b.event_date);
+        const activeKey = `${b.hall_id}_${eventDateStr}_${b.slot_id}`;
+        const conflicts = await query<any>(
+          `SELECT id FROM vf_bookings WHERE id != ? AND active_slot_key = ? LIMIT 1`,
+          [bookingId, activeKey]
+        );
+        if (conflicts.length > 0) {
+          return { success: false, error: 'Slot is already locked by another booking.' };
+        }
+
         await execute(
-          `INSERT INTO vf_payments (id, booking_id, amount_paise, currency, status, method, paid_at, created_at)
-           VALUES (?, ?, ?, 'INR', 'PAID', ?, NOW(), NOW())`,
-          [paymentId, bookingId, data.amountPaise, data.method || 'CASH_OFFLINE']
+          `INSERT INTO vf_payments (id, booking_id, amount_paise, currency, status, method, paid_at, raw_event, created_at)
+           VALUES (?, ?, ?, 'INR', 'PAID', ?, NOW(), ?, NOW())`,
+          [
+            paymentId,
+            bookingId,
+            amountPaise,
+            data.method || 'CASH_OFFLINE',
+            data.notes ? JSON.stringify({ notes: data.notes, recordedBy: adminName || 'Admin' }) : null,
+          ]
         );
 
         await execute(
-          `UPDATE vf_bookings SET status = 'CONFIRMED', advance_amount_paise = ?, updated_at = NOW() WHERE id = ?`,
-          [data.amountPaise, bookingId]
+          `UPDATE vf_bookings SET status = 'CONFIRMED', active_slot_key = ?, hold_expires_at = NULL, advance_amount_paise = ?, updated_at = NOW() WHERE id = ?`,
+          [activeKey, amountPaise, bookingId]
         );
 
         await execute(
           `INSERT INTO vf_audit_logs (id, admin_id, admin_name, entity_type, entity_id, action, new_value)
            VALUES (?, ?, ?, 'Booking', ?, 'RECORD_OFFLINE_PAYMENT', ?)`,
-          [`log-${Date.now()}`, adminId || null, adminName || null, bookingId, JSON.stringify({ paymentId, amountPaise: data.amountPaise, method: data.method })]
+          [
+            `log-${Date.now()}`,
+            adminId || null,
+            adminName || null,
+            bookingId,
+            JSON.stringify({ paymentId, amountPaise, method: data.method, notes: data.notes }),
+          ]
         ).catch(() => {});
 
         const updatedBooking = await this.getBookingById(bookingId);
@@ -2288,7 +2828,7 @@ export const dbService = {
           id: paymentId,
           bookingId,
           bookingReference: b.reference,
-          amountPaise: data.amountPaise,
+          amountPaise,
           currency: 'INR',
           status: 'PAID',
           method: data.method,
@@ -2305,19 +2845,32 @@ export const dbService = {
     const bk = mem.bookings.find((b) => b.id === bookingId);
     if (!bk) return { success: false, error: 'Booking not found.' };
 
+    if (['CANCELLED', 'REJECTED', 'EXPIRED'].includes(bk.status)) {
+      return { success: false, error: `Cannot record payment for a ${bk.status} booking.` };
+    }
+
+    const activeKey = `${bk.hallId}_${bk.eventDate}_${bk.slotId}`;
+    const conflict = mem.bookings.find((x) => x.id !== bk.id && x.activeSlotKey === activeKey);
+    if (conflict) {
+      return { success: false, error: 'Slot is already locked by another booking.' };
+    }
+
     bk.status = 'CONFIRMED';
-    bk.advanceAmountPaise = data.amountPaise;
+    bk.activeSlotKey = activeKey;
+    bk.holdExpiresAt = null;
+    bk.advanceAmountPaise = amountPaise;
     bk.updatedAt = nowIso;
 
     const newPayment: Payment = {
       id: paymentId,
       bookingId,
       bookingReference: bk.reference,
-      amountPaise: data.amountPaise,
+      amountPaise,
       currency: 'INR',
       status: 'PAID',
       method: data.method,
       paidAt: nowIso,
+      rawEvent: data.notes ? { notes: data.notes, recordedBy: adminName || 'Admin' } : undefined,
       createdAt: nowIso,
     };
     mem.payments.push(newPayment);
@@ -2329,7 +2882,7 @@ export const dbService = {
       entityType: 'Booking',
       entityId: bookingId,
       action: 'RECORD_OFFLINE_PAYMENT',
-      newValue: { paymentId, amountPaise: data.amountPaise, method: data.method },
+      newValue: { paymentId, amountPaise, method: data.method, notes: data.notes },
       createdAt: nowIso,
     });
 
@@ -2348,25 +2901,79 @@ export const dbService = {
     adminId?: string,
     adminName?: string
   ): Promise<{ success: boolean; booking?: Booking; error?: string }> {
+    if (data.totalAmountPaise !== undefined && (!Number.isFinite(data.totalAmountPaise) || data.totalAmountPaise < 0)) {
+      return { success: false, error: 'Total tariff must be a valid non-negative amount.' };
+    }
+    if (data.advanceAmountPaise !== undefined && (!Number.isFinite(data.advanceAmountPaise) || data.advanceAmountPaise < 0)) {
+      return { success: false, error: 'Advance amount must be a valid non-negative amount.' };
+    }
+    if (
+      data.totalAmountPaise !== undefined &&
+      data.advanceAmountPaise !== undefined &&
+      data.advanceAmountPaise > data.totalAmountPaise
+    ) {
+      return { success: false, error: 'Advance amount cannot exceed total slot tariff.' };
+    }
+
     const isDb = await checkDbConnection();
     const nowIso = new Date().toISOString();
 
     if (isDb) {
       try {
+        const rows = await query<any>(`SELECT * FROM vf_bookings WHERE id = ? LIMIT 1`, [bookingId]);
+        if (rows.length === 0) return { success: false, error: 'Booking not found.' };
+        const existing = rows[0];
+
+        const nextTotal =
+          data.totalAmountPaise !== undefined
+            ? normalizePaise(data.totalAmountPaise, 0)
+            : normalizePaise(existing.total_amount_paise, 0);
+        const nextAdvance =
+          data.advanceAmountPaise !== undefined
+            ? normalizePaise(data.advanceAmountPaise, 0)
+            : normalizePaise(existing.advance_amount_paise, 0);
+        if (nextAdvance > nextTotal) {
+          return { success: false, error: 'Advance amount cannot exceed total slot tariff.' };
+        }
+
         const fields: string[] = ['updated_at = NOW()'];
         const params: any[] = [];
         if (data.totalAmountPaise !== undefined) {
           fields.push('total_amount_paise = ?');
-          params.push(data.totalAmountPaise);
+          params.push(nextTotal);
         }
         if (data.advanceAmountPaise !== undefined) {
           fields.push('advance_amount_paise = ?');
-          params.push(data.advanceAmountPaise);
+          params.push(nextAdvance);
         }
         if (data.status !== undefined) {
+          const eventDateStr = formatDateString(existing.event_date);
+          const activeKey = `${existing.hall_id}_${eventDateStr}_${existing.slot_id}`;
+
+          if (['APPROVED_AWAITING_PAYMENT', 'CONFIRMED', 'COMPLETED'].includes(data.status)) {
+            const conflicts = await query<any>(
+              `SELECT id FROM vf_bookings WHERE id != ? AND active_slot_key = ? LIMIT 1`,
+              [bookingId, activeKey]
+            );
+            if (conflicts.length > 0) {
+              return { success: false, error: 'Slot is already locked by another booking.' };
+            }
+            fields.push('active_slot_key = ?');
+            params.push(activeKey);
+            if (data.status === 'CONFIRMED' || data.status === 'COMPLETED') {
+              fields.push('hold_expires_at = NULL');
+            } else if (!existing.hold_expires_at) {
+              fields.push('hold_expires_at = ?');
+              params.push(new Date(Date.now() + 48 * 3600000));
+            }
+          } else {
+            fields.push('active_slot_key = NULL', 'hold_expires_at = NULL');
+          }
+
           fields.push('status = ?');
           params.push(data.status);
         }
+
         params.push(bookingId);
         await execute(`UPDATE vf_bookings SET ${fields.join(', ')} WHERE id = ?`, params);
 
@@ -2387,9 +2994,36 @@ export const dbService = {
     const bk = mem.bookings.find((b) => b.id === bookingId);
     if (!bk) return { success: false, error: 'Booking not found.' };
 
-    if (data.totalAmountPaise !== undefined) bk.totalAmountPaise = data.totalAmountPaise;
-    if (data.advanceAmountPaise !== undefined) bk.advanceAmountPaise = data.advanceAmountPaise;
-    if (data.status !== undefined) bk.status = data.status;
+    const nextTotal =
+      data.totalAmountPaise !== undefined ? normalizePaise(data.totalAmountPaise, 0) : bk.totalAmountPaise;
+    const nextAdvance =
+      data.advanceAmountPaise !== undefined ? normalizePaise(data.advanceAmountPaise, 0) : bk.advanceAmountPaise;
+    if (nextAdvance > nextTotal) {
+      return { success: false, error: 'Advance amount cannot exceed total slot tariff.' };
+    }
+
+    if (data.status !== undefined) {
+      const activeKey = `${bk.hallId}_${bk.eventDate}_${bk.slotId}`;
+      if (['APPROVED_AWAITING_PAYMENT', 'CONFIRMED', 'COMPLETED'].includes(data.status)) {
+        const conflict = mem.bookings.find((x) => x.id !== bk.id && x.activeSlotKey === activeKey);
+        if (conflict) {
+          return { success: false, error: 'Slot is already locked by another booking.' };
+        }
+        bk.activeSlotKey = activeKey;
+        if (data.status === 'CONFIRMED' || data.status === 'COMPLETED') {
+          bk.holdExpiresAt = null;
+        } else if (!bk.holdExpiresAt) {
+          bk.holdExpiresAt = new Date(Date.now() + 48 * 3600000).toISOString();
+        }
+      } else {
+        bk.activeSlotKey = undefined;
+        bk.holdExpiresAt = null;
+      }
+      bk.status = data.status;
+    }
+
+    if (data.totalAmountPaise !== undefined) bk.totalAmountPaise = nextTotal;
+    if (data.advanceAmountPaise !== undefined) bk.advanceAmountPaise = nextAdvance;
     bk.updatedAt = nowIso;
 
     mem.auditLogs.push({

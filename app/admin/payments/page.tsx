@@ -9,10 +9,17 @@ export default async function AdminPaymentsPage() {
     redirect('/admin/login');
   }
 
-  const [payments, auditLogs] = await Promise.all([
+  const [payments, auditLogs, refunds] = await Promise.all([
     dbService.getPayments(),
     dbService.getAuditLogs(),
+    dbService.getRefunds(),
   ]);
 
-  return <PaymentsView initialPayments={payments} initialAuditLogs={auditLogs} />;
+  return (
+    <PaymentsView
+      initialPayments={payments}
+      initialAuditLogs={auditLogs}
+      initialRefunds={refunds}
+    />
+  );
 }

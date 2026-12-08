@@ -160,7 +160,9 @@ export async function updatePaymentAction(
   if (res.success) {
     revalidatePath('/admin/payments');
     revalidatePath('/admin/bookings');
-    return { success: true, payment: res.payment };
+    revalidatePath('/availability');
+    revalidatePath('/status');
+    return { success: true, payment: res.payment, refund: res.refund };
   }
   return { success: false, error: res.error };
 }
@@ -180,6 +182,11 @@ export async function recordBookingPaymentAction(
   if (res.success) {
     revalidatePath('/admin/bookings');
     revalidatePath('/admin/payments');
+    revalidatePath('/availability');
+    revalidatePath('/status');
+    if (res.booking?.reference) {
+      revalidatePath(`/pay/${res.booking.reference}`);
+    }
     return { success: true, booking: res.booking, payment: res.payment };
   }
   return { success: false, error: res.error };
@@ -200,6 +207,8 @@ export async function updateBookingAmountsAction(
   if (res.success) {
     revalidatePath('/admin/bookings');
     revalidatePath('/admin/payments');
+    revalidatePath('/availability');
+    revalidatePath('/status');
     return { success: true, booking: res.booking };
   }
   return { success: false, error: res.error };
@@ -224,6 +233,9 @@ export async function createVenueAction(formData: {
   contactPhone: string;
   contactEmail: string;
   imageUrl?: string;
+  commissionPercentage?: number;
+  advancePercentage?: number;
+  cleaningDepositPaise?: number;
   timeSlots?: Array<{
     label: string;
     startTime: string;
@@ -241,6 +253,7 @@ export async function createVenueAction(formData: {
   const newVenue = await dbService.createHall(formData, session.adminId, session.name);
   revalidatePath('/');
   revalidatePath('/admin/venues');
+  revalidatePath('/admin/settings');
   revalidatePath('/availability');
   revalidatePath('/book');
   return { success: true, venue: newVenue };
@@ -258,6 +271,9 @@ export async function updateVenueAction(
     contactPhone?: string;
     contactEmail?: string;
     imageUrl?: string;
+    commissionPercentage?: number;
+    advancePercentage?: number;
+    cleaningDepositPaise?: number;
     timeSlots?: Array<{
       id?: string;
       label: string;
@@ -281,9 +297,95 @@ export async function updateVenueAction(
   revalidatePath('/');
   revalidatePath(`/venues/${id}`);
   revalidatePath('/admin/venues');
+  revalidatePath('/admin/settings');
   revalidatePath('/availability');
   revalidatePath('/book');
   return { success: true, venue: updated };
+}
+
+export async function updateVendorPricingAction(
+  hallId: string,
+  data: {
+    commissionPercentage?: number;
+    advancePercentage?: number;
+    cleaningDepositPaise?: number;
+    timeSlots?: Array<{
+      id?: string;
+      label: string;
+      startTime: string;
+      endTime: string;
+      basePricePaise: number;
+    }>;
+  }
+) {
+  const session = await getAdminSession();
+  if (!session) return { success: false, error: 'Unauthorized.' };
+
+  if (
+    data.commissionPercentage !== undefined &&
+    (typeof data.commissionPercentage !== 'number' ||
+      Number.isNaN(data.commissionPercentage) ||
+      data.commissionPercentage < 0 ||
+      data.commissionPercentage > 100)
+  ) {
+    return { success: false, error: 'Commission percentage must be between 0 and 100.' };
+  }
+
+  if (
+    data.advancePercentage !== undefined &&
+    (typeof data.advancePercentage !== 'number' ||
+      Number.isNaN(data.advancePercentage) ||
+      data.advancePercentage < 0 ||
+      data.advancePercentage > 100)
+  ) {
+    return { success: false, error: 'Advance percentage must be between 0 and 100.' };
+  }
+
+  if (
+    data.cleaningDepositPaise !== undefined &&
+    (typeof data.cleaningDepositPaise !== 'number' ||
+      Number.isNaN(data.cleaningDepositPaise) ||
+      data.cleaningDepositPaise < 0)
+  ) {
+    return { success: false, error: 'Cleaning deposit must be a non-negative amount.' };
+  }
+
+  const updated = await dbService.updateHall(
+    hallId,
+    {
+      commissionPercentage:
+        data.commissionPercentage !== undefined
+          ? Math.round(data.commissionPercentage * 100) / 100
+          : undefined,
+      advancePercentage:
+        data.advancePercentage !== undefined
+          ? Math.round(data.advancePercentage * 100) / 100
+          : undefined,
+      cleaningDepositPaise:
+        data.cleaningDepositPaise !== undefined
+          ? Math.round(data.cleaningDepositPaise)
+          : undefined,
+      timeSlots: data.timeSlots,
+    },
+    session.adminId,
+    session.name
+  );
+  if (!updated) return { success: false, error: 'Vendor / venue not found.' };
+
+  revalidatePath('/');
+  revalidatePath(`/venues/${hallId}`);
+  revalidatePath('/admin/venues');
+  revalidatePath(`/admin/venues/${hallId}/edit`);
+  revalidatePath('/admin/settings');
+  revalidatePath('/admin/payments');
+  revalidatePath('/admin/bookings');
+  revalidatePath('/availability');
+  revalidatePath('/book');
+  return { success: true, venue: updated };
+}
+
+export async function updateVendorCommissionAction(hallId: string, commissionPercentage: number) {
+  return updateVendorPricingAction(hallId, { commissionPercentage });
 }
 
 export async function deleteVenueAction(id: string) {
@@ -299,24 +401,31 @@ export async function deleteVenueAction(id: string) {
   return res;
 }
 
-export async function updateHallAction(data: {
-  name?: string;
-  address?: string;
-  capacity?: number;
-  description?: string;
-  rules?: string;
-  contactPhone?: string;
-  contactEmail?: string;
-}) {
+export async function updateHallAction(
+  data: {
+    name?: string;
+    address?: string;
+    capacity?: number;
+    description?: string;
+    rules?: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    commissionPercentage?: number;
+    advancePercentage?: number;
+    cleaningDepositPaise?: number;
+  },
+  hallId?: string
+) {
   const session = await getAdminSession();
   if (!session) return { success: false, error: 'Unauthorized.' };
 
   const halls = await dbService.getHalls();
-  const firstHallId = halls[0]?.id;
-  if (firstHallId) {
-    await dbService.updateHall(firstHallId, data, session.adminId, session.name);
+  const targetHallId = hallId || halls[0]?.id;
+  if (targetHallId) {
+    await dbService.updateHall(targetHallId, data, session.adminId, session.name);
   }
   revalidatePath('/');
+  revalidatePath('/admin/venues');
   revalidatePath('/admin/settings');
   return { success: true };
 }
