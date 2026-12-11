@@ -19,6 +19,8 @@ import {
   Award,
 } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Community Halls & Marriage Auditoriums in Dakshina Kannada',
   description:

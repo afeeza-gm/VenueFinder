@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { dbService } from '@/lib/db/store';
 import { formatImageUrl } from '@/lib/venue-utils';
 
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
   const now = new Date();
