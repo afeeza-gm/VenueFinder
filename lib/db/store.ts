@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { getPool, query, execute, initSchema } from './mysql';
 import {
@@ -34,7 +35,10 @@ import {
   DEFAULT_COMMISSION_PERCENTAGE,
 } from '@/lib/pricing';
 
-const STORAGE_FILE = path.join(process.cwd(), 'lib', 'db', 'storage.json');
+const BUNDLED_STORAGE_FILE = path.join(process.cwd(), 'lib', 'db', 'storage.json');
+const TMP_STORAGE_FILE = path.join(os.tmpdir(), 'venuefinder-storage.json');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const STORAGE_FILE = IS_SERVERLESS ? TMP_STORAGE_FILE : BUNDLED_STORAGE_FILE;
 
 const INITIAL_PAYMENTS: Payment[] = [
   {
@@ -84,8 +88,13 @@ class MemoryStorage {
 
   load() {
     try {
-      if (fs.existsSync(STORAGE_FILE)) {
-        const raw = fs.readFileSync(STORAGE_FILE, 'utf-8');
+      const sourceFile = fs.existsSync(STORAGE_FILE)
+        ? STORAGE_FILE
+        : fs.existsSync(BUNDLED_STORAGE_FILE)
+        ? BUNDLED_STORAGE_FILE
+        : null;
+      if (sourceFile) {
+        const raw = fs.readFileSync(sourceFile, 'utf-8');
         const data = JSON.parse(raw);
         if (data.halls && data.halls.length > 0) {
           this.halls = data.halls.map((h: Hall) => ({
@@ -158,7 +167,14 @@ class MemoryStorage {
         auditLogs: this.auditLogs,
         webhookEvents: this.webhookEvents,
       };
-      fs.writeFileSync(STORAGE_FILE, JSON.stringify(data, null, 2), 'utf-8');
+      const serialized = JSON.stringify(data, null, 2);
+      try {
+        fs.writeFileSync(STORAGE_FILE, serialized, 'utf-8');
+      } catch {
+        if (STORAGE_FILE !== TMP_STORAGE_FILE) {
+          fs.writeFileSync(TMP_STORAGE_FILE, serialized, 'utf-8');
+        }
+      }
     } catch (e) {
       console.error('Failed to write storage.json', e);
     }
@@ -1444,6 +1460,52 @@ export const dbService = {
     const payments = mem.payments.filter((p) => p.bookingId === b.id);
 
     return { ...b, hall, slot, payments };
+  },
+
+  // Rehydrate a verified booking snapshot when running across stateless serverless instances
+  async ensureBookingExists(booking: Booking): Promise<(Booking & { hall?: Hall; slot?: TimeSlot; payments?: Payment[] }) | null> {
+    const existing = await this.getBookingById(booking.id);
+    if (existing) return existing;
+
+    const isDb = await checkDbConnection();
+    if (isDb) {
+      try {
+        await execute(
+          `INSERT IGNORE INTO vf_bookings (
+            id, reference, hall_id, slot_id, event_date, applicant_name, applicant_phone, applicant_email,
+            organisation, event_type, guest_count, notes, status, total_amount_paise, advance_amount_paise,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+          [
+            booking.id,
+            booking.reference,
+            booking.hallId,
+            booking.slotId,
+            booking.eventDate,
+            booking.applicantName,
+            booking.applicantPhone,
+            booking.applicantEmail,
+            booking.organisation || null,
+            booking.eventType,
+            booking.guestCount,
+            booking.notes || null,
+            booking.status,
+            booking.totalAmountPaise,
+            booking.advanceAmountPaise,
+          ]
+        );
+        const created = await this.getBookingById(booking.id);
+        if (created) return created;
+      } catch (err) {
+        console.error('[MySQL] ensureBookingExists error:', err);
+      }
+    }
+
+    if (!mem.bookings.some((x) => x.id === booking.id)) {
+      mem.bookings.push({ ...booking });
+      mem.save();
+    }
+    return this.getBookingById(booking.id);
   },
 
   // Get all bookings (Admin Queue)

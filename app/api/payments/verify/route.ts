@@ -3,13 +3,21 @@ import { dbService } from '@/lib/db/store';
 import {
   fetchRazorpayPayment,
   isMockRazorpayMode,
+  verifyBookingToken,
   verifyPaymentSignature,
 } from '@/lib/razorpay';
 import { revalidatePath } from 'next/cache';
+import type { Booking } from '@/types';
 
 export async function POST(req: NextRequest) {
   try {
-    const { bookingId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = await req.json();
+    const {
+      bookingId,
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature,
+      bookingToken,
+    } = await req.json();
 
     if (!bookingId || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
       return NextResponse.json({ error: 'Missing required payment verification fields.' }, { status: 400 });
@@ -25,7 +33,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid payment signature. Verification failed.' }, { status: 400 });
     }
 
-    const booking = await dbService.getBookingById(bookingId);
+    let booking = await dbService.getBookingById(bookingId);
+    if (!booking && typeof bookingToken === 'string') {
+      const verifiedToken = verifyBookingToken<{
+        booking: Booking;
+        orderId: string;
+        amountPaise: number;
+      }>(bookingToken);
+      if (
+        verifiedToken &&
+        verifiedToken.booking?.id === bookingId &&
+        verifiedToken.orderId === razorpayOrderId
+      ) {
+        booking = await dbService.ensureBookingExists(verifiedToken.booking);
+      }
+    }
     if (!booking) {
       return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
     }

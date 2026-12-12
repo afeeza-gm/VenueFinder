@@ -77,18 +77,33 @@ export function loadRazorpaySdk(): Promise<void> {
   });
 }
 
+export interface RazorpayBookingRequest {
+  hallId?: string;
+  slotId: string;
+  eventDate: string;
+  applicantName: string;
+  applicantPhone: string;
+  applicantEmail: string;
+  organisation?: string;
+  eventType: string;
+  guestCount: number;
+  notes?: string;
+}
+
 /**
- * Creates a Razorpay order on the server, opens Razorpay Checkout (or runs mock flow
- * only when explicitly requested in mock mode), and verifies the payment signature.
+ * Creates (or reuses) a booking + Razorpay order on the server, opens Razorpay Checkout
+ * (or runs mock flow only when explicitly requested in mock mode), and verifies the payment signature.
  */
 export async function executeRazorpayPayment(params: {
-  reference: string;
-  bookingId: string;
+  reference?: string;
+  bookingId?: string;
+  bookingRequest?: RazorpayBookingRequest;
   venueName: string;
   applicantName: string;
   applicantEmail: string;
   applicantPhone: string;
   simulate?: boolean;
+  onBookingCreated?: (booking: Booking) => void;
   onStatusChange?: (status: 'creating_order' | 'opening_checkout' | 'verifying') => void;
 }): Promise<RazorpaySuccessResult> {
   params.onStatusChange?.('creating_order');
@@ -96,12 +111,24 @@ export async function executeRazorpayPayment(params: {
   const orderRes = await fetch('/api/payments/create-order', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reference: params.reference }),
+    body: JSON.stringify({
+      reference: params.reference,
+      bookingRequest: params.bookingRequest,
+    }),
   });
 
   const orderData = await orderRes.json();
   if (!orderRes.ok) {
     throw new Error(orderData.error || 'Failed to initialize Razorpay payment order.');
+  }
+
+  const resolvedBooking: Booking | undefined = orderData.booking;
+  const resolvedBookingId = resolvedBooking?.id || params.bookingId || '';
+  const resolvedReference = resolvedBooking?.reference || params.reference || '';
+  const bookingToken: string | undefined = orderData.bookingToken;
+
+  if (resolvedBooking) {
+    params.onBookingCreated?.(resolvedBooking);
   }
 
   const isMockMode = Boolean(orderData.isMockMode || orderData.keyId === 'rzp_test_default_key');
@@ -115,10 +142,11 @@ export async function executeRazorpayPayment(params: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        bookingId: params.bookingId,
+        bookingId: resolvedBookingId,
         razorpayOrderId: orderData.orderId,
         razorpayPaymentId: mockPaymentId,
         razorpaySignature: mockSignature,
+        bookingToken,
       }),
     });
 
@@ -163,7 +191,7 @@ export async function executeRazorpayPayment(params: {
       amount: orderData.amountPaise,
       currency: orderData.currency,
       name: params.venueName,
-      description: `Advance Reservation Fee - ${params.reference}`,
+      description: `Advance Reservation Fee - ${resolvedReference}`,
       image: `${window.location.origin}/logo.webp`,
       order_id: orderData.orderId,
       prefill: {
@@ -172,8 +200,8 @@ export async function executeRazorpayPayment(params: {
         contact: params.applicantPhone,
       },
       notes: {
-        reference: params.reference,
-        bookingId: params.bookingId,
+        reference: resolvedReference,
+        bookingId: resolvedBookingId,
       },
       theme: {
         color: '#B9684D',
@@ -189,10 +217,11 @@ export async function executeRazorpayPayment(params: {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              bookingId: params.bookingId,
+              bookingId: resolvedBookingId,
               razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
               razorpaySignature: response.razorpay_signature,
+              bookingToken,
             }),
           });
 

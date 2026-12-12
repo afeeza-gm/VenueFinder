@@ -106,3 +106,37 @@ export function verifyWebhookSignature(body: string, receivedSignature: string):
 
   return timingSafeHexEquals(expectedSignature, receivedSignature);
 }
+
+function getTokenSigningKey(): string {
+  return process.env.JWT_SECRET || getRazorpayCredentials().keySecret;
+}
+
+export function signBookingToken<T extends Record<string, unknown>>(payload: T): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getTokenSigningKey())
+    .update(body)
+    .digest('base64url');
+  return `${body}.${sig}`;
+}
+
+export function verifyBookingToken<T = Record<string, unknown>>(token: string): T | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  const expected = crypto
+    .createHmac('sha256', getTokenSigningKey())
+    .update(body)
+    .digest('base64url');
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(sig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+  try {
+    return JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as T;
+  } catch {
+    return null;
+  }
+}

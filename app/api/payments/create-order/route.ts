@@ -4,19 +4,44 @@ import {
   createRazorpayOrder,
   getRazorpayCredentials,
   isMockRazorpayMode,
+  signBookingToken,
 } from '@/lib/razorpay';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const reference = typeof body?.reference === 'string' ? body.reference.trim() : '';
-    if (!reference) {
-      return NextResponse.json({ error: 'Booking reference is required.' }, { status: 400 });
+    const bookingRequest = body?.bookingRequest;
+
+    let booking = reference ? await dbService.getBookingByReference(reference) : null;
+
+    if (!booking && bookingRequest && typeof bookingRequest === 'object') {
+      const created = await dbService.createBookingRequest({
+        hallId: bookingRequest.hallId,
+        slotId: String(bookingRequest.slotId || ''),
+        eventDate: String(bookingRequest.eventDate || ''),
+        applicantName: String(bookingRequest.applicantName || ''),
+        applicantPhone: String(bookingRequest.applicantPhone || ''),
+        applicantEmail: String(bookingRequest.applicantEmail || ''),
+        organisation: bookingRequest.organisation ? String(bookingRequest.organisation) : undefined,
+        eventType: String(bookingRequest.eventType || ''),
+        guestCount: Number(bookingRequest.guestCount || 0),
+        notes: bookingRequest.notes ? String(bookingRequest.notes) : undefined,
+      });
+      if (!created.success || !created.booking) {
+        return NextResponse.json(
+          { error: created.error || 'Could not create booking for payment.' },
+          { status: 400 }
+        );
+      }
+      booking = created.booking;
     }
 
-    const booking = await dbService.getBookingByReference(reference);
     if (!booking) {
-      return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
+      return NextResponse.json(
+        { error: reference ? 'Booking not found.' : 'Booking reference or booking details are required.' },
+        { status: reference ? 404 : 400 }
+      );
     }
 
     if (booking.status !== 'APPROVED_AWAITING_PAYMENT' && booking.status !== 'PENDING') {
@@ -76,6 +101,11 @@ export async function POST(req: NextRequest) {
     });
 
     const { keyId } = getRazorpayCredentials();
+    const bookingToken = signBookingToken({
+      booking,
+      orderId: order.id,
+      amountPaise,
+    });
 
     return NextResponse.json({
       orderId: order.id,
@@ -84,6 +114,7 @@ export async function POST(req: NextRequest) {
       keyId,
       isMockMode: isMockRazorpayMode(),
       booking,
+      bookingToken,
     });
   } catch (err: any) {
     console.error('Error in create-order route:', err);

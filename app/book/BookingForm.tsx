@@ -29,7 +29,6 @@ import {
   Lock,
 } from 'lucide-react';
 import { TimeSlot, Hall, Facility, Booking } from '@/types';
-import { submitBookingAction } from '@/app/actions/booking';
 import { calculateBookingBreakdown } from '@/lib/pricing';
 import { executeRazorpayPayment, RazorpayCancelledError } from '@/lib/razorpay-client';
 
@@ -230,13 +229,14 @@ export default function BookingForm({
 
   const handlePayAndConfirm = async (simulate = false) => {
     setErrorMessage(null);
-    setPaymentStage('submitting');
+    setPaymentStage('creating_order');
 
     try {
-      let booking = createdBooking;
-
-      if (!booking) {
-        const res = await submitBookingAction({
+      let latestBooking: Booking | null = createdBooking;
+      const paymentResult = await executeRazorpayPayment({
+        reference: createdBooking?.reference,
+        bookingId: createdBooking?.id,
+        bookingRequest: {
           hallId: currentVenue.id,
           slotId,
           eventDate: date,
@@ -247,26 +247,16 @@ export default function BookingForm({
           eventType,
           guestCount,
           notes,
-        });
-
-        if (!res.success || !res.booking) {
-          setErrorMessage(res.error || 'Failed to initialize reservation.');
-          setPaymentStage('idle');
-          return;
-        }
-
-        booking = res.booking;
-        setCreatedBooking(booking);
-      }
-
-      const paymentResult = await executeRazorpayPayment({
-        reference: booking.reference,
-        bookingId: booking.id,
+        },
         venueName: currentVenue.name,
         applicantName,
         applicantEmail,
         applicantPhone,
         simulate,
+        onBookingCreated: (booking) => {
+          latestBooking = booking;
+          setCreatedBooking(booking);
+        },
         onStatusChange: (stage) => setPaymentStage(stage),
       });
 
@@ -274,7 +264,7 @@ export default function BookingForm({
         paymentId: paymentResult.paymentId,
         orderId: paymentResult.orderId,
         amountPaise: paymentResult.amountPaise,
-        booking: paymentResult.booking || booking,
+        booking: paymentResult.booking || latestBooking!,
       });
       setStep(4);
     } catch (err: unknown) {

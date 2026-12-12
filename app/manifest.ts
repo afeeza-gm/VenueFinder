@@ -14,12 +14,12 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       {
         src: '/logo.webp',
-        sizes: '512x512',
+        sizes: '1254x1254',
         type: 'image/webp',
       },
       {
         src: '/favicon.ico',
-        sizes: 'any',
+        sizes: '32x32',
         type: 'image/x-icon',
       },
     ],
