@@ -38,14 +38,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, booking });
     }
 
-    if (booking.status !== 'APPROVED_AWAITING_PAYMENT') {
+    if (booking.status !== 'APPROVED_AWAITING_PAYMENT' && booking.status !== 'PENDING') {
       return NextResponse.json(
         { error: `Booking is not awaiting payment (current status: ${booking.status}).` },
         { status: 400 }
       );
     }
 
-    if (booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() < Date.now()) {
+    if (
+      booking.status === 'APPROVED_AWAITING_PAYMENT' &&
+      booking.holdExpiresAt &&
+      new Date(booking.holdExpiresAt).getTime() < Date.now()
+    ) {
       await dbService.autoReleaseExpiredHolds();
       return NextResponse.json(
         { error: 'Payment hold window has expired. Please submit a new request.' },

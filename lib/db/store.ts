@@ -2063,14 +2063,14 @@ export const dbService = {
           }
         }
 
-        if (b.status !== 'APPROVED_AWAITING_PAYMENT') {
+        if (b.status !== 'APPROVED_AWAITING_PAYMENT' && b.status !== 'PENDING') {
           return {
             success: false,
             error: `Booking cannot accept payment in status ${b.status}.`,
           };
         }
 
-        if (b.hold_expires_at && new Date(b.hold_expires_at).getTime() < Date.now()) {
+        if (b.status === 'APPROVED_AWAITING_PAYMENT' && b.hold_expires_at && new Date(b.hold_expires_at).getTime() < Date.now()) {
           await this.autoReleaseExpiredHolds();
           return { success: false, error: 'Payment hold window has expired.' };
         }
@@ -2146,6 +2146,9 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] confirmPayment error:', err);
+        if (err?.code === 'ER_DUP_ENTRY') {
+          return { success: false, error: 'Slot lock conflict detected with another booking.' };
+        }
       }
     }
 
@@ -2162,14 +2165,14 @@ export const dbService = {
       }
     }
 
-    if (b.status !== 'APPROVED_AWAITING_PAYMENT') {
+    if (b.status !== 'APPROVED_AWAITING_PAYMENT' && b.status !== 'PENDING') {
       return {
         success: false,
         error: `Booking cannot accept payment in status ${b.status}.`,
       };
     }
 
-    if (b.holdExpiresAt && new Date(b.holdExpiresAt).getTime() < Date.now()) {
+    if (b.status === 'APPROVED_AWAITING_PAYMENT' && b.holdExpiresAt && new Date(b.holdExpiresAt).getTime() < Date.now()) {
       await this.autoReleaseExpiredHolds();
       return { success: false, error: 'Payment hold window has expired.' };
     }

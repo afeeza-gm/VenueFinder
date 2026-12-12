@@ -3,9 +3,9 @@ import { dbService } from '@/lib/db/store';
 import BookingForm from './BookingForm';
 
 export const metadata: Metadata = {
-  title: 'Reserve a Community Hall Online',
+  title: 'Book a Community Hall Online',
   description:
-    'Submit an instant reservation request for verified community halls and marriage auditoriums in Sullia, Puttur, Bantwal, and Mangalore with zero upfront fee.',
+    'Reserve verified community halls and marriage auditoriums in Sullia, Puttur, Bantwal, and Mangalore with instant Razorpay advance payment.',
   keywords: [
     'book community hall online',
     'reserve marriage mandapam dakshina kannada',
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Reserve a Community Hall Online | Venuo',
     description:
-      'Submit an instant reservation request for verified community halls and auditoriums in Sullia, Puttur, Bantwal, and Mangalore with a 48-hour payment hold.',
+      'Reserve verified community halls and auditoriums in Sullia, Puttur, Bantwal, and Mangalore online via Razorpay.',
     url: '/book',
     siteName: 'Venuo',
     locale: 'en_IN',
@@ -83,10 +83,10 @@ export default async function BookPage({
       />
       <div className="text-center max-w-xl mx-auto">
         <h1 className="text-3xl font-extrabold text-neutral-900 tracking-tight">
-          Community Hall Booking Request
+          Community Hall Reservation &amp; Payment
         </h1>
         <p className="text-xs sm:text-sm text-neutral-600 mt-1">
-          Select any community hall, pick your slot, and submit your reservation request.
+          Select any community hall, pick your slot, and complete the advance payment via Razorpay.
         </p>
       </div>
 

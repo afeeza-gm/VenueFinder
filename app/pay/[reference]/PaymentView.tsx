@@ -18,17 +18,12 @@ import {
   Lock,
 } from 'lucide-react';
 import { Booking } from '@/types';
+import { executeRazorpayPayment, RazorpayCancelledError } from '@/lib/razorpay-client';
 
 interface PaymentViewProps {
   booking: Booking;
   venueName?: string;
   venueLocation?: string;
-}
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
 }
 
 export default function PaymentView({
@@ -49,129 +44,44 @@ export default function PaymentView({
   const cleaningDepositPaise = booking.hall?.cleaningDepositPaise ?? 500000;
   const advancePercentage = booking.hall?.advancePercentage ?? 25;
   const isHoldExpired = Boolean(
-    booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() < Date.now()
+    booking.status === 'APPROVED_AWAITING_PAYMENT' &&
+      booking.holdExpiresAt &&
+      new Date(booking.holdExpiresAt).getTime() < Date.now()
   );
-  const isPayable = booking.status === 'APPROVED_AWAITING_PAYMENT' && !isHoldExpired;
+  const isPayable =
+    booking.status === 'PENDING' ||
+    (booking.status === 'APPROVED_AWAITING_PAYMENT' && !isHoldExpired);
 
   const initiatePayment = async (simulate = false) => {
     setLoading(true);
     setError(null);
 
     try {
-      // 1. Create Order server-side
-      const orderRes = await fetch('/api/payments/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: booking.reference }),
+      const result = await executeRazorpayPayment({
+        reference: booking.reference,
+        bookingId: booking.id,
+        venueName,
+        applicantName: booking.applicantName,
+        applicantEmail: booking.applicantEmail,
+        applicantPhone: booking.applicantPhone,
+        simulate,
       });
 
-      const orderData = await orderRes.json();
-      if (!orderRes.ok) {
-        throw new Error(orderData.error || 'Failed to initialize payment order');
-      }
-
-      const isMockMode = Boolean(orderData.isMockMode || orderData.keyId === 'rzp_test_default_key');
-
-      // 2. If simulation mode in test/offline mode
-      if (simulate && isMockMode) {
-        const mockPaymentId = `pay_mock_${Date.now()}`;
-        const mockSignature = `mock_sig_${Date.now()}`;
-
-        const verifyRes = await fetch('/api/payments/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bookingId: booking.id,
-            razorpayOrderId: orderData.orderId,
-            razorpayPaymentId: mockPaymentId,
-            razorpaySignature: mockSignature,
-          }),
-        });
-
-        const verifyData = await verifyRes.json();
-        if (!verifyRes.ok) {
-          throw new Error(verifyData.error || 'Payment verification failed');
-        }
-
-        setPaymentSuccess(true);
-        setPaymentDetails({
-          paymentId: mockPaymentId,
-          orderId: orderData.orderId,
-          method: 'TEST_SIMULATOR',
-          amount: amountRupees,
-        });
-        setLoading(false);
-        return;
-      }
-
-      // If in production/live mode and Razorpay script hasn't loaded yet
-      if (!window.Razorpay) {
-        throw new Error('Payment gateway SDK is still loading. Please try again in 2 seconds.');
-      }
-
-      // 3. Open Real Razorpay Checkout modal
-      const options = {
-        key: orderData.keyId,
-        amount: orderData.amountPaise,
-        currency: orderData.currency,
-        name: venueName,
-        description: `Advance Reservation Fee - ${booking.reference}`,
-        image: `${window.location.origin}/logo.webp`,
-        order_id: orderData.orderId,
-        prefill: {
-          name: booking.applicantName,
-          email: booking.applicantEmail,
-          contact: booking.applicantPhone,
-        },
-        theme: {
-          color: '#B9684D',
-        },
-        handler: async function (response: any) {
-          try {
-            const verifyRes = await fetch('/api/payments/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                bookingId: booking.id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              }),
-            });
-
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok) {
-              setPaymentSuccess(true);
-              setPaymentDetails({
-                paymentId: response.razorpay_payment_id,
-                orderId: response.razorpay_order_id,
-                method: 'RAZORPAY_GATEWAY',
-                amount: amountRupees,
-              });
-            } else {
-              setError(verifyData.error || 'Payment verification signature failed.');
-            }
-          } catch (err: any) {
-            setError(err.message);
-          } finally {
-            setLoading(false);
-          }
-        },
-        modal: {
-          ondismiss: function () {
-            setLoading(false);
-          },
-        },
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', function (resp: any) {
-        setError(`Payment failed: ${resp.error.description || 'Transaction unsuccessful'}`);
-        setLoading(false);
+      setPaymentSuccess(true);
+      setPaymentDetails({
+        paymentId: result.paymentId,
+        orderId: result.orderId,
+        method: result.method,
+        amount: amountRupees,
       });
-      rzp.open();
-    } catch (err: any) {
-      setError(err.message || 'Payment initiation failed.');
+    } catch (err: unknown) {
+      if (err instanceof RazorpayCancelledError) {
+        setError('Razorpay checkout was closed before payment completed. Click Pay to retry.');
+      } else {
+        const message = err instanceof Error ? err.message : 'Payment initiation failed.';
+        setError(message);
+      }
+    } finally {
       setLoading(false);
     }
   };

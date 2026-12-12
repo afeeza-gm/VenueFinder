@@ -256,11 +256,13 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
                   <span>3. Advance Payment</span>
                 </div>
                 <div className="text-[11px] text-[#89877F]">
-                  {booking.status === 'APPROVED_AWAITING_PAYMENT'
+                  {booking.status === 'PENDING'
+                    ? 'Awaiting payment'
+                    : booking.status === 'APPROVED_AWAITING_PAYMENT'
                     ? 'Hold window open'
                     : booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
                     ? `₹${((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} paid`
-                    : 'Awaiting approval'}
+                    : 'Not completed'}
                 </div>
               </div>
 
@@ -291,8 +293,8 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
             </div>
           </div>
 
-          {/* Action Callout if Approved - Awaiting Payment */}
-          {booking.status === 'APPROVED_AWAITING_PAYMENT' && (
+          {/* Action Callout if Pending or Approved - Awaiting Payment */}
+          {(booking.status === 'APPROVED_AWAITING_PAYMENT' || booking.status === 'PENDING') && (
             <div className="bg-[#F4E9E3] border border-[#E3C8BC] rounded-3xl p-6 sm:p-7 space-y-4">
               <div className="flex items-start space-x-3.5">
                 <div className="w-10 h-10 rounded-full bg-[#B9684D] text-white flex items-center justify-center shrink-0">
@@ -300,12 +302,24 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-base font-bold text-[#252522]">
-                    Your Booking Request is Approved!
+                    {booking.status === 'APPROVED_AWAITING_PAYMENT'
+                      ? 'Your Booking Request is Approved!'
+                      : 'Complete Advance Payment to Confirm Your Slot'}
                   </h4>
                   <p className="text-xs text-[#3f3f3a] leading-relaxed">
-                    Your selected slot has been locked for you. Please complete the advance payment of{' '}
-                    <strong>₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}</strong>{' '}
-                    to finalize your reservation before the 48-hour hold window expires.
+                    {booking.status === 'APPROVED_AWAITING_PAYMENT' ? (
+                      <>
+                        Your selected slot has been locked for you. Please complete the advance payment of{' '}
+                        <strong>₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}</strong>{' '}
+                        to finalize your reservation before the 48-hour hold window expires.
+                      </>
+                    ) : (
+                      <>
+                        Pay the advance amount of{' '}
+                        <strong>₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}</strong>{' '}
+                        online via Razorpay to lock your slot and confirm your reservation immediately.
+                      </>
+                    )}
                   </p>
                   {booking.holdExpiresAt && (
                     <div className="text-xs font-semibold text-[#B9684D] pt-1">
@@ -329,7 +343,7 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>
-                    Pay Advance Online (₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')})
+                    Pay ₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} via Razorpay
                   </span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </Link>

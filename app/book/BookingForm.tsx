@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Script from 'next/script';
 import {
   Calendar,
   Clock,
@@ -23,10 +24,14 @@ import {
   ShieldCheck,
   Shield,
   Star,
+  CreditCard,
+  Printer,
+  Lock,
 } from 'lucide-react';
-import { TimeSlot, Hall, Facility } from '@/types';
+import { TimeSlot, Hall, Facility, Booking } from '@/types';
 import { submitBookingAction } from '@/app/actions/booking';
 import { calculateBookingBreakdown } from '@/lib/pricing';
+import { executeRazorpayPayment, RazorpayCancelledError } from '@/lib/razorpay-client';
 
 interface BookingFormProps {
   venues: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
@@ -78,12 +83,32 @@ export default function BookingForm({
   const [notes, setNotes] = useState('');
 
   // UI state
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentStage, setPaymentStage] = useState<
+    'idle' | 'submitting' | 'creating_order' | 'opening_checkout' | 'verifying'
+  >('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
+  const [confirmedPayment, setConfirmedPayment] = useState<{
+    paymentId: string;
+    orderId: string;
+    amountPaise: number;
+    booking: Booking;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const isSubmitting = paymentStage !== 'idle';
+  const isMockModeConfigured =
+    !process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID === 'rzp_test_default_key';
+
   const selectedSlot = currentVenue?.timeSlots.find((s) => s.id === slotId);
+  const currentBreakdown = calculateBookingBreakdown({
+    basePricePaise: selectedSlot?.basePricePaise || 0,
+    advancePercentage: currentVenue?.advancePercentage,
+    cleaningDepositPaise: currentVenue?.cleaningDepositPaise,
+    commissionPercentage: currentVenue?.commissionPercentage,
+  });
+  const advanceRupees = (currentBreakdown.advancePaise / 100).toLocaleString('en-IN');
 
   // Fetch real-time slot availability whenever venue or date changes
   useEffect(() => {
@@ -198,111 +223,182 @@ export default function BookingForm({
 
   const handleBack = () => {
     setErrorMessage(null);
+    // Reset pending draft booking if user goes back to edit venue/date/slot/details
+    setCreatedBooking(null);
     setStep((prev) => Math.max(1, prev - 1));
   };
 
-  const handleSubmit = async () => {
-    setIsSubmitting(true);
+  const handlePayAndConfirm = async (simulate = false) => {
     setErrorMessage(null);
+    setPaymentStage('submitting');
 
-    const res = await submitBookingAction({
-      hallId: currentVenue.id,
-      slotId,
-      eventDate: date,
-      applicantName,
-      applicantPhone,
-      applicantEmail,
-      organisation,
-      eventType,
-      guestCount,
-      notes,
-    });
+    try {
+      let booking = createdBooking;
 
-    setIsSubmitting(false);
+      if (!booking) {
+        const res = await submitBookingAction({
+          hallId: currentVenue.id,
+          slotId,
+          eventDate: date,
+          applicantName,
+          applicantPhone,
+          applicantEmail,
+          organisation,
+          eventType,
+          guestCount,
+          notes,
+        });
 
-    if (res.success && res.reference) {
-      setSubmittedRef(res.reference);
+        if (!res.success || !res.booking) {
+          setErrorMessage(res.error || 'Failed to initialize reservation.');
+          setPaymentStage('idle');
+          return;
+        }
+
+        booking = res.booking;
+        setCreatedBooking(booking);
+      }
+
+      const paymentResult = await executeRazorpayPayment({
+        reference: booking.reference,
+        bookingId: booking.id,
+        venueName: currentVenue.name,
+        applicantName,
+        applicantEmail,
+        applicantPhone,
+        simulate,
+        onStatusChange: (stage) => setPaymentStage(stage),
+      });
+
+      setConfirmedPayment({
+        paymentId: paymentResult.paymentId,
+        orderId: paymentResult.orderId,
+        amountPaise: paymentResult.amountPaise,
+        booking: paymentResult.booking || booking,
+      });
       setStep(4);
-    } else {
-      setErrorMessage(res.error || 'Failed to submit booking request.');
+    } catch (err: unknown) {
+      if (err instanceof RazorpayCancelledError) {
+        setErrorMessage(
+          'Razorpay checkout was closed before payment completed. Your slot is not locked yet — click Pay to retry.'
+        );
+      } else {
+        const message = err instanceof Error ? err.message : 'Payment could not be completed. Please try again.';
+        setErrorMessage(message);
+      }
+    } finally {
+      setPaymentStage('idle');
     }
   };
 
   const copyReference = () => {
-    if (submittedRef) {
-      navigator.clipboard.writeText(submittedRef);
+    const refToCopy = confirmedPayment?.booking.reference || createdBooking?.reference;
+    if (refToCopy) {
+      navigator.clipboard.writeText(refToCopy);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
-  // Step 4: Submission Confirmation Screen (Airbnb Receipt Style)
-  if (step === 4 && submittedRef) {
+  // Step 4: Payment Confirmed & Digital Receipt Screen
+  if (step === 4 && confirmedPayment) {
+    const confirmedRef = confirmedPayment.booking.reference;
+    const paidRupees = (confirmedPayment.amountPaise / 100).toLocaleString('en-IN');
+
     return (
       <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-[#E8E1D6] p-8 sm:p-12 airbnb-sticky-shadow text-center space-y-6">
-        <div className="w-16 h-16 bg-[#F4E9E3] text-[#B9684D] rounded-full flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 bg-[#EEF0E8] text-[#4E523E] rounded-full flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-8 h-8" />
         </div>
 
         <div className="space-y-1">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#252522]">
-            Reservation Request Submitted!
+            Payment Confirmed &amp; Reservation Locked!
           </h2>
           <p className="text-xs sm:text-sm text-[#89877F]">
-            Your booking request has been forwarded to the {currentVenue?.name} administrative supervisor.
+            Your advance payment via Razorpay succeeded and your slot at {currentVenue?.name} is officially confirmed.
           </p>
         </div>
 
-        <div className="bg-[#F8F6F1] rounded-2xl p-6 border border-[#E8E1D6] text-left space-y-4">
-          <div className="text-[10px] uppercase font-bold tracking-wider text-[#89877F]">
-            Your Official Reservation Reference
-          </div>
-          <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-[#D6CEC0]">
-            <span className="text-lg font-mono font-bold text-[#B9684D] tracking-wider">
-              {submittedRef}
-            </span>
+        <div className="bg-[#F8F6F1] rounded-2xl p-6 border border-[#E8E1D6] text-left space-y-4 print:border-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8E1D6] pb-3">
+            <div>
+              <div className="text-[10px] uppercase font-bold tracking-wider text-[#89877F]">
+                Official Advance Payment Receipt
+              </div>
+              <div className="text-xs text-[#3f3f3a] mt-0.5">
+                {currentVenue?.name} &middot; {currentVenue?.location}
+              </div>
+            </div>
             <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-[#252522] bg-white hover:bg-[#F8F6F1] border border-[#D6CEC0] px-3 py-1.5 rounded-full transition-colors print:hidden"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print / Save PDF</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-[#D6CEC0]">
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#89877F] block">
+                Booking Reference
+              </span>
+              <span className="text-lg font-mono font-bold text-[#B9684D] tracking-wider">
+                {confirmedRef}
+              </span>
+            </div>
+            <button
+              type="button"
               onClick={copyReference}
-              className="inline-flex items-center space-x-1 text-xs text-[#252522] hover:bg-[#F8F6F1] border border-[#D6CEC0] px-3 py-1.5 rounded-full transition-colors"
+              className="inline-flex items-center space-x-1 text-xs text-[#252522] hover:bg-[#F8F6F1] border border-[#D6CEC0] px-3 py-1.5 rounded-full transition-colors print:hidden"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-[#777B60]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
 
-          <div className="text-xs text-[#3f3f3a] space-y-1.5 pt-1">
-            <p>
-              <strong>Venue:</strong> {currentVenue?.name} &middot; {currentVenue?.location}
-            </p>
-            <p>
-              <strong>Event Date:</strong> {date} &middot; <strong>Slot:</strong> {selectedSlot?.label}
-            </p>
-            <p>
-              <strong>Applicant:</strong> {applicantName} ({applicantPhone})
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#3f3f3a] pt-1">
+            <div>
+              <span className="text-[#89877F] block">Razorpay Payment ID</span>
+              <span className="font-mono font-semibold text-[#252522]">{confirmedPayment.paymentId}</span>
+            </div>
+            <div>
+              <span className="text-[#89877F] block">Advance Paid</span>
+              <span className="font-bold text-[#4E523E] text-sm">&#8377;{paidRupees}</span>
+            </div>
+            <div>
+              <span className="text-[#89877F] block">Event Date</span>
+              <span className="font-semibold text-[#252522]">{date}</span>
+            </div>
+            <div>
+              <span className="text-[#89877F] block">Selected Slot</span>
+              <span className="font-semibold text-[#252522]">{selectedSlot?.label}</span>
+            </div>
+            <div>
+              <span className="text-[#89877F] block">Applicant</span>
+              <span className="font-semibold text-[#252522]">
+                {applicantName} ({applicantPhone})
+              </span>
+            </div>
+            <div>
+              <span className="text-[#89877F] block">Status</span>
+              <span className="inline-block font-bold text-[#4E523E]">CONFIRMED</span>
+            </div>
           </div>
         </div>
 
-        <div className="text-xs text-[#89877F] leading-relaxed bg-[#F4E9E3]/70 p-4 rounded-2xl border border-[#E3C8BC] text-left space-y-1.5">
-          <div className="font-semibold text-[#B9684D] flex items-center space-x-1.5">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Next steps for your reservation:</span>
-          </div>
-          <ul className="list-disc ml-4 space-y-1 text-[#3f3f3a]">
-            <li>The hall administrator will review and validate slot availability within 24 hours.</li>
-            <li>Upon approval, an exclusive 48-hour payment hold will be activated.</li>
-            <li>Pay the 25% advance online via Razorpay to lock your confirmed reservation.</li>
-          </ul>
-        </div>
-
-        <div className="pt-2 flex flex-wrap justify-center gap-3">
+        <div className="pt-2 flex flex-wrap justify-center gap-3 print:hidden">
           <button
-            onClick={() => router.push(`/status?reference=${submittedRef}&phone=${applicantPhone}`)}
+            type="button"
+            onClick={() => router.push(`/status?reference=${confirmedRef}&phone=${applicantPhone}`)}
             className="bg-[#252522] hover:bg-[#1a1a18] text-white font-semibold text-xs px-6 py-3 rounded-full transition-all"
           >
-            Track Request Status
+            View Reservation Tracker
           </button>
           <button
+            type="button"
             onClick={() => router.push('/')}
             className="bg-white hover:bg-[#F8F6F1] border border-[#D6CEC0] text-[#252522] font-semibold text-xs px-6 py-3 rounded-full transition-all"
           >
@@ -313,8 +409,24 @@ export default function BookingForm({
     );
   }
 
+  const paymentButtonLabel = (() => {
+    switch (paymentStage) {
+      case 'submitting':
+        return 'Preparing Reservation...';
+      case 'creating_order':
+        return 'Creating Razorpay Order...';
+      case 'opening_checkout':
+        return 'Complete Payment in Razorpay...';
+      case 'verifying':
+        return 'Verifying Payment...';
+      default:
+        return `Pay ₹${advanceRupees} via Razorpay`;
+    }
+  })();
+
   return (
     <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       {/* 2-Column Split: Form (65%) vs Live Booking Card (35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Main Form Container */}
@@ -516,7 +628,15 @@ export default function BookingForm({
                               &#8377;{(slot.basePricePaise / 100).toLocaleString('en-IN')}
                             </div>
                             <div className="text-[10px] text-[#89877F]">
-                              &#8377;{((slot.basePricePaise * 0.25) / 100).toLocaleString('en-IN')} advance
+                              &#8377;{(
+                                calculateBookingBreakdown({
+                                  basePricePaise: slot.basePricePaise,
+                                  advancePercentage: currentVenue.advancePercentage,
+                                  cleaningDepositPaise: currentVenue.cleaningDepositPaise,
+                                  commissionPercentage: currentVenue.commissionPercentage,
+                                }).advancePaise / 100
+                              ).toLocaleString('en-IN')}{' '}
+                              advance
                             </div>
                           </div>
                         </label>
@@ -658,9 +778,9 @@ export default function BookingForm({
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-bold text-[#252522]">Review & Confirm Reservation</h3>
+                <h3 className="text-lg font-bold text-[#252522]">Review &amp; Pay Advance</h3>
                 <p className="text-xs text-[#89877F] mt-0.5">
-                  Verify your reservation parameters before sending for administrator approval.
+                  Verify your booking details and pay the {currentBreakdown.advancePercentage}% advance via Razorpay to lock your slot.
                 </p>
               </div>
 
@@ -701,41 +821,55 @@ export default function BookingForm({
                   </div>
                   <div className="text-right">
                     <span className="text-[#89877F] block text-[11px]">
-                      {currentVenue.advancePercentage ?? 25}% Advance Upon Approval
+                      {currentBreakdown.advancePercentage}% Advance Due Now
                     </span>
                     <span className="text-base font-bold text-[#B9684D]">
-                      &#8377;{(
-                        calculateBookingBreakdown({
-                          basePricePaise: selectedSlot?.basePricePaise || 0,
-                          advancePercentage: currentVenue.advancePercentage,
-                          cleaningDepositPaise: currentVenue.cleaningDepositPaise,
-                          commissionPercentage: currentVenue.commissionPercentage,
-                        }).advancePaise / 100
-                      ).toLocaleString('en-IN')}
+                      &#8377;{advanceRupees}
                     </span>
                   </div>
                 </div>
               </div>
 
+              {createdBooking && (
+                <div className="bg-[#F8F6F1] px-4 py-3 rounded-xl border border-[#D6CEC0] flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[#89877F] block text-[10px] uppercase font-bold">
+                      Pending Reference Ready for Payment
+                    </span>
+                    <span className="font-mono font-bold text-[#B9684D]">
+                      {createdBooking.reference}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/pay/${createdBooking.reference}`)}
+                    className="text-xs font-semibold text-[#252522] underline hover:text-[#B9684D]"
+                  >
+                    Open Dedicated Payment Page
+                  </button>
+                </div>
+              )}
+
               <div className="bg-[#F4E9E3]/70 p-4 rounded-xl border border-[#E3C8BC] text-xs text-[#3f3f3a] space-y-1">
-                <div className="font-bold flex items-center space-x-1 text-[#B9684D]">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Applicant Declaration</span>
+                <div className="font-bold flex items-center space-x-1.5 text-[#B9684D]">
+                  <Lock className="w-4 h-4" />
+                  <span>Instant Razorpay Checkout</span>
                 </div>
                 <p>
-                  I understand that no fee is charged now. Upon administrator review, a 48-hour payment hold will be activated to pay the {currentVenue.advancePercentage ?? 25}% advance online via Razorpay.
+                  Pay the {currentBreakdown.advancePercentage}% advance (&#8377;{advanceRupees}) online via Razorpay now to lock your confirmed reservation immediately. Protected by 256-bit encryption and HMAC-SHA256 verification.
                 </p>
               </div>
             </div>
           )}
 
           {/* Stepper Navigation Buttons */}
-          <div className="flex justify-between items-center pt-4 border-t border-[#E8E1D6]">
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-[#E8E1D6]">
             {step > 1 ? (
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleBack}
-                className="inline-flex items-center space-x-1.5 text-xs font-semibold px-4 py-2.5 rounded-full border border-[#D6CEC0] hover:border-[#252522] text-[#252522] transition-colors"
+                className="inline-flex items-center space-x-1.5 text-xs font-semibold px-4 py-2.5 rounded-full border border-[#D6CEC0] hover:border-[#252522] text-[#252522] transition-colors disabled:opacity-50"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -754,21 +888,27 @@ export default function BookingForm({
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleSubmit}
-                className="inline-flex items-center space-x-1.5 text-xs font-semibold px-7 py-3 rounded-full bg-[#B9684D] hover:bg-[#A1573F] active:scale-95 text-white transition-all shadow-xs disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <span>Submitting Request...</span>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm & Reserve Hall</span>
-                  </>
+              <div className="flex flex-wrap items-center gap-2">
+                {isMockModeConfigured && (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handlePayAndConfirm(true)}
+                    className="text-xs text-[#89877F] hover:text-[#252522] border border-[#D6CEC0] hover:bg-[#F8F6F1] py-2.5 px-4 rounded-full transition-colors disabled:opacity-50"
+                  >
+                    Simulate Test Payment
+                  </button>
                 )}
-              </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => handlePayAndConfirm(false)}
+                  className="inline-flex items-center space-x-2 text-xs font-semibold px-7 py-3 rounded-full bg-[#B9684D] hover:bg-[#A1573F] active:scale-95 text-white transition-all shadow-xs disabled:opacity-50"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>{paymentButtonLabel}</span>
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -832,7 +972,7 @@ export default function BookingForm({
                       <span>&#8377;{(breakdown.baseTariffPaise / 100).toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex justify-between text-[#89877F]">
-                      <span>{breakdown.advancePercentage}% Advance Due Upon Review</span>
+                      <span>{breakdown.advancePercentage}% Advance Due Now</span>
                       <span className="font-semibold text-[#B9684D]">
                         &#8377;{(breakdown.advancePaise / 100).toLocaleString('en-IN')}
                       </span>
@@ -849,9 +989,9 @@ export default function BookingForm({
             <div className="p-3 bg-[#F8F6F1] border border-[#E8E1D6] rounded-xl text-[11px] text-[#89877F] space-y-1">
               <div className="font-semibold text-[#252522] flex items-center space-x-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#777B60]" />
-                <span>Zero Upfront Fee</span>
+                <span>Instant Slot Lock via Razorpay</span>
               </div>
-              <p>You only pay the advance once your date is reviewed and locked by the supervisor.</p>
+              <p>Complete the advance payment online via Razorpay to lock your slot immediately with a digital receipt.</p>
             </div>
           </div>
         </div>

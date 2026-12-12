@@ -19,14 +19,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
     }
 
-    if (booking.status !== 'APPROVED_AWAITING_PAYMENT') {
+    if (booking.status !== 'APPROVED_AWAITING_PAYMENT' && booking.status !== 'PENDING') {
       return NextResponse.json(
         { error: `Booking cannot be paid for. Current status: ${booking.status}` },
         { status: 400 }
       );
     }
 
-    if (booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() < Date.now()) {
+    if (booking.status === 'PENDING') {
+      const avail = await dbService.getAvailability(booking.eventDate, booking.hallId);
+      const targetSlot = avail.slots.find((s) => s.slot.id === booking.slotId);
+      if (!targetSlot || !targetSlot.isAvailable) {
+        return NextResponse.json(
+          { error: `Selected slot is no longer available (${targetSlot?.statusReason || 'Unavailable'}).` },
+          { status: 409 }
+        );
+      }
+    }
+
+    if (
+      booking.status === 'APPROVED_AWAITING_PAYMENT' &&
+      booking.holdExpiresAt &&
+      new Date(booking.holdExpiresAt).getTime() < Date.now()
+    ) {
       await dbService.autoReleaseExpiredHolds();
       return NextResponse.json(
         { error: 'Payment hold window has expired. Please submit a new request.' },
