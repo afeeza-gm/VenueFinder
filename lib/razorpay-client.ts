@@ -77,6 +77,44 @@ export function loadRazorpaySdk(): Promise<void> {
   });
 }
 
+const lastOrderByBookingId = new Map<
+  string,
+  { orderId: string; bookingToken?: string; amountPaise: number }
+>();
+
+async function checkExistingOrderPayment(params: {
+  bookingId: string;
+  orderId: string;
+  bookingToken?: string;
+  amountPaise: number;
+}): Promise<RazorpaySuccessResult | null> {
+  try {
+    const checkRes = await fetch('/api/payments/check-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bookingId: params.bookingId,
+        razorpayOrderId: params.orderId,
+        bookingToken: params.bookingToken,
+      }),
+    });
+    if (!checkRes.ok) return null;
+    const checkData = await checkRes.json();
+    if (checkData?.paid && checkData?.booking) {
+      return {
+        paymentId: checkData.paymentId,
+        orderId: checkData.orderId || params.orderId,
+        method: checkData.method || 'RAZORPAY_GATEWAY',
+        amountPaise: params.amountPaise,
+        booking: checkData.booking,
+      };
+    }
+  } catch {
+    // Ignore transient errors and allow normal flow
+  }
+  return null;
+}
+
 export interface RazorpayBookingRequest {
   hallId?: string;
   slotId: string;
@@ -106,6 +144,22 @@ export async function executeRazorpayPayment(params: {
   onBookingCreated?: (booking: Booking) => void;
   onStatusChange?: (status: 'creating_order' | 'opening_checkout' | 'verifying') => void;
 }): Promise<RazorpaySuccessResult> {
+  if (params.bookingId) {
+    const previousOrder = lastOrderByBookingId.get(params.bookingId);
+    if (previousOrder) {
+      params.onStatusChange?.('verifying');
+      const existingPaid = await checkExistingOrderPayment({
+        bookingId: params.bookingId,
+        orderId: previousOrder.orderId,
+        bookingToken: previousOrder.bookingToken,
+        amountPaise: previousOrder.amountPaise,
+      });
+      if (existingPaid) {
+        return existingPaid;
+      }
+    }
+  }
+
   params.onStatusChange?.('creating_order');
 
   const orderRes = await fetch('/api/payments/create-order', {
@@ -129,6 +183,24 @@ export async function executeRazorpayPayment(params: {
 
   if (resolvedBooking) {
     params.onBookingCreated?.(resolvedBooking);
+  }
+
+  if (orderData.alreadyPaid && resolvedBooking) {
+    return {
+      paymentId: orderData.paymentId || resolvedBooking.payments?.find((p) => p.status === 'PAID')?.razorpayPaymentId || resolvedBooking.reference,
+      orderId: orderData.orderId || '',
+      method: 'RAZORPAY_GATEWAY',
+      amountPaise: orderData.amountPaise || resolvedBooking.advanceAmountPaise,
+      booking: resolvedBooking,
+    };
+  }
+
+  if (resolvedBookingId && orderData.orderId) {
+    lastOrderByBookingId.set(resolvedBookingId, {
+      orderId: orderData.orderId,
+      bookingToken,
+      amountPaise: orderData.amountPaise,
+    });
   }
 
   const isMockMode = Boolean(orderData.isMockMode || orderData.keyId === 'rzp_test_default_key');
@@ -173,6 +245,8 @@ export async function executeRazorpayPayment(params: {
 
   return new Promise<RazorpaySuccessResult>((resolve, reject) => {
     let settled = false;
+    let handlerInvoked = false;
+    let paymentFailed = false;
     const settleResolve = (val: RazorpaySuccessResult) => {
       if (!settled) {
         settled = true;
@@ -211,6 +285,7 @@ export async function executeRazorpayPayment(params: {
         razorpay_payment_id: string;
         razorpay_signature: string;
       }) => {
+        handlerInvoked = true;
         try {
           params.onStatusChange?.('verifying');
           const verifyRes = await fetch('/api/payments/verify', {
@@ -244,8 +319,24 @@ export async function executeRazorpayPayment(params: {
         }
       },
       modal: {
+        backdropclose: false,
         ondismiss: () => {
-          settleReject(new RazorpayCancelledError());
+          setTimeout(async () => {
+            if (settled || handlerInvoked || paymentFailed) return;
+            params.onStatusChange?.('verifying');
+            const reconciled = await checkExistingOrderPayment({
+              bookingId: resolvedBookingId,
+              orderId: orderData.orderId,
+              bookingToken,
+              amountPaise: orderData.amountPaise,
+            });
+            if (settled || handlerInvoked) return;
+            if (reconciled) {
+              settleResolve(reconciled);
+              return;
+            }
+            settleReject(new RazorpayCancelledError());
+          }, 700);
         },
       },
     };
@@ -253,6 +344,7 @@ export async function executeRazorpayPayment(params: {
     const RazorpaySdk = window.Razorpay!;
     const rzp = new RazorpaySdk(options);
     rzp.on('payment.failed', (resp: RazorpayErrorEvent) => {
+      paymentFailed = true;
       const desc = resp?.error?.description || resp?.error?.reason || 'Transaction unsuccessful';
       settleReject(new Error(`Payment failed: ${desc}`));
     });

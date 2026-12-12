@@ -44,6 +44,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (booking.status === 'CONFIRMED') {
+      const paidPayment = booking.payments?.find((p) => p.status === 'PAID');
+      return NextResponse.json({
+        alreadyPaid: true,
+        orderId: paidPayment?.razorpayOrderId || '',
+        paymentId: paidPayment?.razorpayPaymentId || paidPayment?.id || '',
+        amountPaise: paidPayment?.amountPaise || booking.advanceAmountPaise,
+        currency: 'INR',
+        booking,
+      });
+    }
+
     if (booking.status !== 'APPROVED_AWAITING_PAYMENT' && booking.status !== 'PENDING') {
       return NextResponse.json(
         { error: `Booking cannot be paid for. Current status: ${booking.status}` },

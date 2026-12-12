@@ -74,6 +74,14 @@ export async function fetchRazorpayPayment(paymentId: string) {
   return client.payments.fetch(paymentId);
 }
 
+export async function fetchRazorpayOrderPayments(orderId: string) {
+  if (isMockRazorpayMode()) {
+    return null;
+  }
+  const client = getRazorpayClient();
+  return client.orders.fetchPayments(orderId);
+}
+
 export function verifyPaymentSignature(params: {
   orderId: string;
   paymentId: string;
