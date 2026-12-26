@@ -4,11 +4,7 @@ import AdminNav from '@/components/AdminNav';
 
 export const metadata: Metadata = {
   title: 'Admin Portal',
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-  },
+  robots: { index: false, follow: false, nocache: true },
 };
 
 export default async function AdminLayout({
@@ -19,7 +15,7 @@ export default async function AdminLayout({
   const session = await getAdminSession();
 
   return (
-    <div className="min-h-full bg-[#F8F6F1] flex flex-col">
+    <div className="min-h-full bg-mist text-ink flex flex-col">
       {session && <AdminNav />}
       <div className="flex-1">{children}</div>
     </div>

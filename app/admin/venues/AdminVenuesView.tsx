@@ -165,17 +165,17 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
       {/* Top Header */}
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-[#1D1D1F] tracking-tight">
             Venues & Halls Manager
           </h1>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-[#6E6E73] mt-0.5">
             Add new halls by location, update tariffs and amenities, manage time slots, or remove venues.
           </p>
         </div>
 
         <Link
           href="/admin/venues/new"
-          className="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-xs"
+          className="inline-flex items-center space-x-1.5 bg-[#0E5341] hover:bg-[#0A4032] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-xs"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Add New Venue</span>
@@ -184,43 +184,43 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
 
       {/* KPI Counters */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Total Managed Venues</div>
-          <div className="text-3xl font-extrabold text-neutral-900 mt-2">{venues.length}</div>
-          <div className="text-[11px] text-neutral-400 mt-1">Active community halls</div>
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Total Managed Venues</div>
+          <div className="text-3xl font-extrabold text-[#1D1D1F] mt-2">{venues.length}</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Active community halls</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Locations Covered</div>
-          <div className="text-3xl font-extrabold text-amber-600 mt-2">{distinctLocations.length}</div>
-          <div className="text-[11px] text-neutral-400 mt-1">Localities across city</div>
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Locations Covered</div>
+          <div className="text-3xl font-extrabold text-[#0E5341] mt-2">{distinctLocations.length}</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Localities across city</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Combined Guest Capacity</div>
-          <div className="text-3xl font-extrabold text-emerald-600 mt-2">{totalCapacity.toLocaleString()}</div>
-          <div className="text-[11px] text-neutral-400 mt-1">Max simultaneous capacity</div>
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Combined Guest Capacity</div>
+          <div className="text-3xl font-extrabold text-[#0E5341] mt-2">{totalCapacity.toLocaleString()}</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Max simultaneous capacity</div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2">
+        <div className="p-4 bg-[#C4153B]/10 border border-[#C4153B]/30 text-[#C4153B] text-xs rounded-xl flex items-center space-x-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+        <div className="p-4 bg-[#E7F0ED] border border-[#B9D1C9] text-[#0E5341] text-xs rounded-xl flex items-center space-x-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#0E5341]" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Search & Location Filter Bar */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-4 shadow-xs flex flex-wrap justify-between items-center gap-4">
+      <div className="bg-white rounded-2xl border border-[#E5E5EA] p-4 shadow-xs flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center space-x-2 flex-1 max-w-md">
-          <Search className="w-4 h-4 text-neutral-400" />
+          <Search className="w-4 h-4 text-[#6E6E73]" />
           <input
             type="text"
             placeholder="Search venue by name, area or address..."
@@ -231,11 +231,11 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
         </div>
 
         <div className="flex items-center space-x-2">
-          <MapPin className="w-4 h-4 text-amber-600" />
+          <MapPin className="w-4 h-4 text-[#0E5341]" />
           <select
             value={selectedLocation}
             onChange={(e) => setSelectedLocation(e.target.value)}
-            className="text-xs font-semibold bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5 focus:outline-none"
+            className="text-xs font-semibold bg-[#F5F5F7] border border-[#E5E5EA] rounded-lg px-2.5 py-1.5 focus:outline-none"
           >
             <option value="ALL">All Locations ({venues.length})</option>
             {distinctLocations.map((loc) => (
@@ -257,10 +257,10 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
           return (
             <div
               key={venue.id}
-              className="bg-white rounded-3xl border border-neutral-200 overflow-hidden shadow-xs flex flex-col justify-between"
+              className="bg-white rounded-3xl border border-[#E5E5EA] overflow-hidden shadow-xs flex flex-col justify-between"
             >
               <div>
-                <div className="relative h-44 w-full bg-neutral-100">
+                <div className="relative h-44 w-full bg-[#F5F5F7]">
                   <img
                     src={
                       venue.imageUrl ||
@@ -270,45 +270,45 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 left-3 bg-neutral-950/80 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-lg flex items-center space-x-1">
-                    <MapPin className="w-3 h-3 text-amber-400" />
+                    <MapPin className="w-3 h-3 text-[#3FA58A]" />
                     <span>{venue.location}</span>
                   </div>
                 </div>
 
                 <div className="p-5 space-y-3">
                   <div>
-                    <h3 className="font-bold text-neutral-900 text-base">{venue.name}</h3>
-                    <p className="text-xs text-neutral-500 line-clamp-2 mt-1">
+                    <h3 className="font-bold text-[#1D1D1F] text-base">{venue.name}</h3>
+                    <p className="text-xs text-[#6E6E73] line-clamp-2 mt-1">
                       {venue.description}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 text-[11px] bg-neutral-50 p-2.5 rounded-xl border border-neutral-100 text-center">
+                  <div className="grid grid-cols-4 gap-2 text-[11px] bg-[#F5F5F7] p-2.5 rounded-xl border border-[#E5E5EA] text-center">
                     <div>
-                      <span className="text-neutral-400 block">From</span>
-                      <strong className="text-amber-700">₹{(minPrice / 100).toLocaleString('en-IN')}</strong>
+                      <span className="text-[#6E6E73] block">From</span>
+                      <strong className="text-[#0E5341]">₹{(minPrice / 100).toLocaleString('en-IN')}</strong>
                     </div>
                     <div>
-                      <span className="text-neutral-400 block">Advance</span>
-                      <strong className="text-[#B9684D]">{venue.advancePercentage ?? 25}%</strong>
+                      <span className="text-[#6E6E73] block">Advance</span>
+                      <strong className="text-[#0E5341]">{venue.advancePercentage ?? 25}%</strong>
                     </div>
                     <div>
-                      <span className="text-neutral-400 block">Deposit</span>
-                      <strong className="text-neutral-800">
+                      <span className="text-[#6E6E73] block">Deposit</span>
+                      <strong className="text-[#1D1D1F]">
                         ₹{((venue.cleaningDepositPaise ?? 500000) / 100).toLocaleString('en-IN')}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-neutral-400 block">Commission</span>
-                      <strong className="text-emerald-700">{venue.commissionPercentage ?? 10}%</strong>
+                      <span className="text-[#6E6E73] block">Commission</span>
+                      <strong className="text-[#0E5341]">{venue.commissionPercentage ?? 10}%</strong>
                     </div>
                   </div>
 
                   {/* Inline Vendor Pricing, Deposit & Commission Editor */}
-                  <div className="bg-amber-50/60 border border-amber-200/70 rounded-xl p-2.5 space-y-2">
+                  <div className="bg-[#F4A900]/12/60 border border-[#F4A900]/40/70 rounded-xl p-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center space-x-1.5 text-[11px] font-semibold text-neutral-700">
-                        <Percent className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <div className="flex items-center space-x-1.5 text-[11px] font-semibold text-[#1D1D1F]">
+                        <Percent className="w-3.5 h-3.5 text-[#0E5341] shrink-0" />
                         <span>Tariff, Advance, Deposit & Commission</span>
                       </div>
 
@@ -318,7 +318,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                             type="button"
                             disabled={savingPricingId === venue.id}
                             onClick={() => handleSavePricing(venue)}
-                            className="inline-flex items-center space-x-1 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg transition-colors disabled:opacity-50"
+                            className="inline-flex items-center space-x-1 px-2 py-1 bg-[#0E5341] hover:bg-[#0A4032] text-white text-[11px] font-semibold rounded-lg transition-colors disabled:opacity-50"
                             title="Save Pricing"
                           >
                             <Check className="w-3 h-3" />
@@ -327,7 +327,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                           <button
                             type="button"
                             onClick={() => setEditingPricingId(null)}
-                            className="p-1 bg-neutral-200 hover:bg-neutral-300 text-neutral-700 rounded-lg transition-colors"
+                            className="p-1 bg-neutral-200 hover:bg-neutral-300 text-[#1D1D1F] rounded-lg transition-colors"
                             title="Cancel"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -337,7 +337,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                         <button
                           type="button"
                           onClick={() => startEditPricing(venue)}
-                          className="inline-flex items-center space-x-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-white hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300 transition-colors"
+                          className="inline-flex items-center space-x-1 text-[11px] font-bold text-[#1D1D1F] hover:text-amber-950 bg-white hover:bg-[#F4A900]/20 px-2.5 py-1 rounded-lg border border-[#F4A900] transition-colors"
                         >
                           <Edit3 className="w-3 h-3" />
                           <span>Edit Pricing</span>
@@ -346,10 +346,10 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     </div>
 
                     {editingPricingId === venue.id && (
-                      <div className="pt-2 border-t border-amber-200/60 space-y-2 text-[11px]">
+                      <div className="pt-2 border-t border-[#F4A900]/40/60 space-y-2 text-[11px]">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
-                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                            <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
                               Advance (%)
                             </label>
                             <input
@@ -359,11 +359,11 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                               step="0.01"
                               value={advanceInput}
                               onChange={(e) => setAdvanceInput(e.target.value)}
-                              className="w-full px-2 py-1 text-xs font-bold text-[#B9684D] bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                              className="w-full px-2 py-1 text-xs font-bold text-[#0E5341] bg-white border border-[#F4A900] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0E5341]"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                            <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
                               Deposit (₹)
                             </label>
                             <input
@@ -372,11 +372,11 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                               step="any"
                               value={depositRupeesInput}
                               onChange={(e) => setDepositRupeesInput(e.target.value)}
-                              className="w-full px-2 py-1 text-xs font-bold text-neutral-900 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                              className="w-full px-2 py-1 text-xs font-bold text-[#1D1D1F] bg-white border border-[#F4A900] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0E5341]"
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold text-neutral-600 mb-0.5">
+                            <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
                               Commission (%)
                             </label>
                             <input
@@ -386,19 +386,19 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                               step="0.01"
                               value={commissionInput}
                               onChange={(e) => setCommissionInput(e.target.value)}
-                              className="w-full px-2 py-1 text-xs font-bold text-emerald-700 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                              className="w-full px-2 py-1 text-xs font-bold text-[#0E5341] bg-white border border-[#F4A900] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0E5341]"
                             />
                           </div>
                         </div>
 
                         {slotPricesInput.length > 0 && (
                           <div className="space-y-1">
-                            <span className="block text-[10px] font-semibold text-neutral-600">
+                            <span className="block text-[10px] font-semibold text-[#6E6E73]">
                               Slot Base Tariffs (₹)
                             </span>
                             {slotPricesInput.map((sp, idx) => (
                               <div key={sp.id} className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] text-neutral-700 truncate flex-1">{sp.label}</span>
+                                <span className="text-[10px] text-[#1D1D1F] truncate flex-1">{sp.label}</span>
                                 <input
                                   type="number"
                                   min={0}
@@ -411,7 +411,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                                       )
                                     )
                                   }
-                                  className="w-24 px-2 py-1 text-xs font-bold text-amber-800 bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                                  className="w-24 px-2 py-1 text-xs font-bold text-[#1D1D1F] bg-white border border-[#F4A900] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#0E5341]"
                                 />
                               </div>
                             ))}
@@ -421,19 +421,19 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     )}
                   </div>
 
-                  <div className="text-[11px] text-neutral-500 space-y-0.5">
+                  <div className="text-[11px] text-[#6E6E73] space-y-0.5">
                     <div className="truncate"><strong>Address:</strong> {venue.address}</div>
                     <div><strong>Contact:</strong> {venue.contactPhone}</div>
                   </div>
                 </div>
               </div>
 
-              <div className="p-5 pt-0 border-t border-neutral-100 mt-4 flex items-center justify-between gap-2">
+              <div className="p-5 pt-0 border-t border-[#E5E5EA] mt-4 flex items-center justify-between gap-2">
                 <div className="flex items-center space-x-1">
                   <Link
                     href={`/venues/${venue.id}`}
                     target="_blank"
-                    className="text-neutral-600 hover:text-neutral-900 p-1.5 rounded-lg hover:bg-neutral-100 text-xs font-semibold inline-flex items-center space-x-1"
+                    className="text-[#6E6E73] hover:text-[#1D1D1F] p-1.5 rounded-lg hover:bg-[#F5F5F7] text-xs font-semibold inline-flex items-center space-x-1"
                     title="View Public Page"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -442,7 +442,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                   <Link
                     href={`/availability?venueId=${venue.id}`}
                     target="_blank"
-                    className="text-amber-700 hover:text-amber-800 p-1.5 rounded-lg hover:bg-amber-50 text-xs font-semibold inline-flex items-center space-x-1"
+                    className="text-[#0E5341] hover:text-[#1D1D1F] p-1.5 rounded-lg hover:bg-[#F4A900]/12 text-xs font-semibold inline-flex items-center space-x-1"
                     title="Inspect Calendar"
                   >
                     <Calendar className="w-3.5 h-3.5" />
@@ -453,7 +453,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                 <div className="flex items-center space-x-2">
                   <Link
                     href={`/admin/venues/${venue.id}/edit`}
-                    className="inline-flex items-center space-x-1 text-xs font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg transition-colors"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-[#1D1D1F] bg-[#F5F5F7] hover:bg-neutral-200 px-3 py-1.5 rounded-lg transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Edit</span>
@@ -463,7 +463,7 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
                     type="button"
                     disabled={deletingId === venue.id}
                     onClick={() => handleDelete(venue)}
-                    className="inline-flex items-center space-x-1 text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors border border-red-200 disabled:opacity-50"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-[#C4153B] hover:text-[#C4153B] bg-[#C4153B]/10 hover:bg-[#C4153B]/15 px-3 py-1.5 rounded-lg transition-colors border border-[#C4153B]/30 disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{deletingId === venue.id ? 'Deleting...' : 'Delete'}</span>

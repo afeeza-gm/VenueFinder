@@ -1,109 +1,335 @@
-/* Hallmark · shape: Marquee Hero · genre: editorial · theme: brand · redesign: full
- * paper: oklch(97.33% 0.0070 88.6) · accent: oklch(60.33% 0.1114 39.1) · display: Plus Jakarta Sans · body: Figtree · hero: Stage · nav: edge · footer: mast · signature: architectural plate over featured Dakshina Kannada auditorium photo with tabular hall ledger
- * axes: light/grotesk-sans/terracotta · posture: Restrained · contrast: pass · fold: pass · draw: ddbea7 · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V4 · weakest: V, shared earthy palette across site; resolved with an asymmetric editorial stage featuring real Dakshina Kannada hall photography and hairline ledger */
 @import "tailwindcss";
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
 @theme inline {
-  --font-sans: var(--font-sans), "Figtree", system-ui, -apple-system, sans-serif;
-  --font-body: var(--font-sans), "Figtree", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-display), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-body-stack);
+  --font-display: var(--font-display-stack);
+  --font-body: var(--font-body-stack);
+  --font-mono: var(--font-mono-stack);
+  --font-kannada: var(--font-kannada-stack);
 }
 
-/* Editorial Stage Hero */
-.hero-stage {
-  min-height: clamp(540px, 76dvh, 720px);
-  display: flex;
-  align-items: center;
+@layer components {
+/* Container — 12 columns, max 1200px, 24px gutters (16px mobile) */
+.venuo-container {
+  width: 100%;
+  max-width: calc(var(--container-max) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-.hero-headline {
-  font-size: var(--hm-text-display);
-  line-height: 1.04;
-  letter-spacing: var(--tracking-display);
-  max-width: 15ch;
-  text-wrap: balance;
+.venuo-section {
+  padding-block: var(--section-pad);
 }
 
-.hero-lead {
-  font-size: var(--hm-text-lead);
-  line-height: 1.48;
-  max-width: 38ch;
-  color: var(--color-ink-2);
-}
-
-.hero-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding-inline: var(--space-lg);
-  border: var(--rule-hair) solid var(--color-accent-fill);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-fill);
-  color: var(--color-accent-ink);
+/* Typography helpers */
+.type-hero {
+  font-family: var(--font-display-stack);
+  font-size: var(--text-hero);
   font-weight: 600;
-  white-space: nowrap;
-  transition: background-color var(--dur-short) var(--hm-ease-out), transform var(--dur-micro) var(--hm-ease-out);
-}
-
-.hero-btn-primary:hover {
-  background: var(--color-accent-hover);
-}
-
-.hero-btn-primary:active {
-  transform: translateY(1px);
-}
-
-.hero-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  min-height: 48px;
-  padding-inline: var(--space-lg);
-  border: var(--rule-hair) solid var(--color-rule-strong);
-  border-radius: var(--radius-pill);
-  background: transparent;
+  line-height: 1.05;
+  letter-spacing: var(--tracking-hero);
   color: var(--color-ink);
+}
+
+.type-section {
+  font-family: var(--font-display-stack);
+  font-size: var(--text-section);
   font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: var(--tracking-section);
+}
+
+/* Primary & secondary buttons (DESIGN.md) */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-areca);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
   white-space: nowrap;
-  transition: background-color var(--dur-short) var(--hm-ease-out), border-color var(--dur-short) var(--hm-ease-out);
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
-.hero-btn-secondary:hover {
-  background: var(--color-paper-3);
-  border-color: var(--color-ink);
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-areca-hover);
+  }
 }
 
-.hero-frame {
-  border: var(--rule-hair) solid var(--color-rule-strong);
-  border-radius: var(--radius-card);
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 8px;
+  background: transparent;
+  color: var(--color-areca);
+  font-size: 15px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover:not(:disabled) {
+    opacity: 0.78;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-mist);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-paper-3);
+  }
+}
+
+.btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Pressable utility */
+.pressable {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Translucent chrome — strictly header and sheets only */
+.chrome-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid rgba(29, 29, 31, 0.08);
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .chrome-bar {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .chrome-bar {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Single soft shadow — strictly for floating booking bar */
+.floating-bar {
+  background: #FFFFFF;
+  box-shadow: var(--shadow-floating);
+  border-radius: var(--radius-pill);
+}
+
+.floating-sheet {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+@supports (backdrop-filter: blur(20px)) {
+  .floating-sheet {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .floating-sheet {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Signature slot bar — marigold diagonal hatching for held slots */
+.slot-held-pattern {
+  background-color: #F4A900;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #F4A900,
+    #F4A900 5px,
+    rgba(29, 29, 31, 0.16) 5px,
+    rgba(29, 29, 31, 0.16) 8px
+  );
+  color: #1D1D1F;
+}
+
+/* Scrollable chip rails without ugly scrollbars */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Standard form input */
+.venuo-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  background: var(--color-mist);
+  color: var(--color-ink);
+  font-size: 15px;
+  border: 1px solid transparent;
+  transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+}
+
+.venuo-input::placeholder {
+  color: var(--color-grey);
+}
+
+.venuo-input:focus {
+  outline: none;
+  border-color: var(--color-areca);
+  background: #FFFFFF;
+}
+} /* end @layer components */
+
+/* Venue card hover slot overlay (desktop fine pointer only) */
+.card-slot-reveal {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .venue-card:hover .card-slot-reveal,
+  .venue-card:focus-within .card-slot-reveal {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
+/* Dark section helper */
+.dark-section {
+  background: var(--color-ink);
+  color: var(--color-mist);
+}
+
+/* Accordion smooth height via grid-template-rows */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms var(--ease-out);
+}
+
+.accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.accordion-inner {
   overflow: hidden;
+}
+
+/* Subtle shimmer skeleton */
+@keyframes venuo-shimmer {
+  0% { opacity: 0.55; }
+  50% { opacity: 1; }
+  100% { opacity: 0.55; }
+}
+
+.venuo-skeleton {
   background: var(--color-paper-3);
+  border-radius: 12px;
+  animation: venuo-shimmer 1.4s ease-in-out infinite;
 }
 
-/* Warm earthy card elevation */
-.airbnb-card-shadow {
-  box-shadow: var(--shadow-card);
+@media (prefers-reduced-motion: reduce) {
+  .venuo-skeleton {
+    animation: none;
+  }
+  .card-slot-reveal {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
 }
 
-.airbnb-card-hover {
-  transition: transform var(--dur-short) var(--hm-ease-out), box-shadow var(--dur-short) var(--hm-ease-out);
+/* Hero architectural grid + cursor spotlight */
+.hero-grid-base {
+  background-image:
+    linear-gradient(to right, rgba(29, 29, 31, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 29, 31, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 74% 88% at 50% 34%, #000 18%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse 74% 88% at 50% 34%, #000 18%, transparent 82%);
 }
 
-.airbnb-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
+.hero-grid-spotlight {
+  background-image:
+    linear-gradient(to right, rgba(14, 83, 65, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 83, 65, 0.22) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  mask-image: radial-gradient(240px circle at var(--hx, 50%) var(--hy, 42%), #000 0%, rgba(0, 0, 0, 0.36) 44%, transparent 78%);
+  -webkit-mask-image: radial-gradient(240px circle at var(--hx, 50%) var(--hy, 42%), #000 0%, rgba(0, 0, 0, 0.36) 44%, transparent 78%);
 }
 
-.airbnb-search-shadow {
-  box-shadow: var(--shadow-search);
+.hero-grid-glow {
+  background: radial-gradient(
+    280px circle at var(--hx, 50%) var(--hy, 42%),
+    rgba(14, 83, 65, 0.075) 0%,
+    rgba(14, 83, 65, 0.025) 45%,
+    transparent 76%
+  );
 }
 
-.airbnb-sticky-shadow {
-  box-shadow: var(--shadow-sticky);
+/* Safe-area bottom padding for sheets on notched phones */
+.safe-pb {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
 }

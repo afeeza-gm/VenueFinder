@@ -204,22 +204,22 @@ export default function NewVenueView() {
       <div className="flex items-center space-x-3">
         <button
           onClick={() => router.back()}
-          className="p-2 rounded-xl border border-neutral-300 hover:bg-neutral-100 text-neutral-600 transition-colors"
+          className="p-2 rounded-xl border border-[#D2D2D7] hover:bg-[#F5F5F7] text-[#6E6E73] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-[#1D1D1F] tracking-tight">
             Add New Community Venue
           </h1>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-[#6E6E73]">
             Define venue location, tariffs, custom slots, and amenities for online bookings.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2">
+        <div className="p-4 bg-[#C4153B]/10 border border-[#C4153B]/30 text-[#C4153B] text-xs rounded-xl flex items-center space-x-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -227,18 +227,18 @@ export default function NewVenueView() {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-8 text-xs"
+        className="bg-white rounded-3xl border border-[#E5E5EA] p-6 sm:p-8 shadow-xs space-y-8 text-xs"
       >
         {/* Section 1: Basic Information */}
         <div className="space-y-4">
-          <h3 className="font-bold text-neutral-900 text-sm border-b border-neutral-100 pb-2">
+          <h3 className="font-bold text-[#1D1D1F] text-sm border-b border-[#E5E5EA] pb-2">
             1. Venue Overview & Location
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Venue Name <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Venue Name <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="text"
@@ -246,13 +246,13 @@ export default function NewVenueView() {
                 placeholder="e.g. Indiranagar Community Auditorium"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Location / Neighborhood <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Location / Neighborhood <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="text"
@@ -261,7 +261,7 @@ export default function NewVenueView() {
                 placeholder="e.g. Koramangala, Bengaluru"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
               <datalist id="popular-locations">
                 {POPULAR_LOCATIONS.map((loc) => (
@@ -269,7 +269,7 @@ export default function NewVenueView() {
                 ))}
               </datalist>
               <div className="flex flex-wrap gap-1 mt-1.5">
-                <span className="text-[10px] text-neutral-400 mr-1">Quick pick:</span>
+                <span className="text-[10px] text-[#6E6E73] mr-1">Quick pick:</span>
                 {[
                   { label: 'Bengaluru', val: 'Malleshwaram, Bengaluru' },
                   { label: 'Mumbai', val: 'Bandra West, Mumbai' },
@@ -282,7 +282,7 @@ export default function NewVenueView() {
                     type="button"
                     key={item.label}
                     onClick={() => setLocation(item.val)}
-                    className="text-[10px] text-[#B9684D] hover:text-[#A1573F] bg-[#F4E9E3] px-1.5 py-0.5 rounded font-medium"
+                    className="text-[10px] text-[#0E5341] hover:text-[#0A4032] bg-[#F5F5F7] px-1.5 py-0.5 rounded font-medium"
                   >
                     {item.label}
                   </button>
@@ -291,8 +291,8 @@ export default function NewVenueView() {
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Full Physical Address <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Full Physical Address <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="text"
@@ -300,13 +300,13 @@ export default function NewVenueView() {
                 placeholder="e.g. 15, 80 Feet Road, 4th Block, Koramangala 560034"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Max Guest Capacity <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Max Guest Capacity <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="number"
@@ -314,13 +314,13 @@ export default function NewVenueView() {
                 required
                 value={capacity}
                 onChange={(e) => setCapacity(parseInt(e.target.value, 10) || 0)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Contact Phone <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Contact Phone <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="text"
@@ -328,13 +328,13 @@ export default function NewVenueView() {
                 placeholder="+91 98450 12345"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Contact Email <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Contact Email <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="email"
@@ -342,13 +342,13 @@ export default function NewVenueView() {
                 placeholder="manager@venue.org"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Platform Commission (%) <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Platform Commission (%) <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="number"
@@ -358,16 +358,16 @@ export default function NewVenueView() {
                 required
                 value={commissionPercentage}
                 onChange={(e) => setCommissionPercentage(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-semibold text-[#0E5341] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
-              <span className="text-[10px] text-neutral-400 mt-1 block">
+              <span className="text-[10px] text-[#6E6E73] mt-1 block">
                 Commission percentage retained from bookings for this vendor/venue (0% - 100%).
               </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Advance Due Upon Review (%) <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Advance Due Upon Review (%) <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="number"
@@ -377,16 +377,16 @@ export default function NewVenueView() {
                 required
                 value={advancePercentage}
                 onChange={(e) => setAdvancePercentage(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-[#B9684D] focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-semibold text-[#0E5341] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
-              <span className="text-[10px] text-neutral-400 mt-1 block">
+              <span className="text-[10px] text-[#6E6E73] mt-1 block">
                 Percentage of slot tariff collected online upon approval (e.g. 25%).
               </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1.5">
-                Refundable Cleaning Deposit (INR) <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1.5">
+                Refundable Cleaning Deposit (INR) <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="number"
@@ -395,9 +395,9 @@ export default function NewVenueView() {
                 required
                 value={cleaningDepositRupees}
                 onChange={(e) => setCleaningDepositRupees(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-semibold text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
-              <span className="text-[10px] text-neutral-400 mt-1 block">
+              <span className="text-[10px] text-[#6E6E73] mt-1 block">
                 Refundable security/cleaning deposit displayed for this venue (e.g. ₹5,000 or ₹0).
               </span>
             </div>
@@ -413,7 +413,7 @@ export default function NewVenueView() {
           </div>
 
           <div>
-            <label className="block font-semibold text-neutral-700 mb-1.5">
+            <label className="block font-semibold text-[#1D1D1F] mb-1.5">
               Venue Description & Atmosphere
             </label>
             <textarea
@@ -421,38 +421,38 @@ export default function NewVenueView() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="A modern banquet hall with central air conditioning, stage lighting, and bridal suites..."
-              className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-neutral-700 mb-1.5">
+            <label className="block font-semibold text-[#1D1D1F] mb-1.5">
               Rules & Guidelines (One per line)
             </label>
             <textarea
               rows={3}
               value={rules}
               onChange={(e) => setRules(e.target.value)}
-              className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
             />
           </div>
         </div>
 
         {/* Section 2: Configurable Time Slots & Tariffs */}
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-neutral-100 pb-2">
+          <div className="flex justify-between items-center border-b border-[#E5E5EA] pb-2">
             <div>
-              <h3 className="font-bold text-neutral-900 text-sm">
+              <h3 className="font-bold text-[#1D1D1F] text-sm">
                 2. Time Slots & Tariffs
               </h3>
-              <p className="text-[11px] text-neutral-500">
+              <p className="text-[11px] text-[#6E6E73]">
                 Configure slots available for booking and fixed slot prices.
               </p>
             </div>
             <button
               type="button"
               onClick={handleAddSlot}
-              className="inline-flex items-center space-x-1 text-xs text-amber-700 hover:text-amber-800 bg-amber-50 px-2.5 py-1.5 rounded-lg font-semibold"
+              className="inline-flex items-center space-x-1 text-xs text-[#0E5341] hover:text-[#1D1D1F] bg-[#F4A900]/12 px-2.5 py-1.5 rounded-lg font-semibold"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Custom Slot</span>
@@ -463,43 +463,43 @@ export default function NewVenueView() {
             {slots.map((slot, index) => (
               <div
                 key={index}
-                className="bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                className="bg-[#F5F5F7] p-3.5 rounded-2xl border border-[#E5E5EA] grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
               >
                 <div className="sm:col-span-5">
-                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">Slot Label</label>
+                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">Slot Label</label>
                   <input
                     type="text"
                     required
                     value={slot.label}
                     onChange={(e) => handleUpdateSlot(index, 'label', e.target.value)}
-                    className="w-full p-2 rounded-xl border border-neutral-300 bg-white text-xs font-semibold"
+                    className="w-full p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs font-semibold"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">Start Time</label>
+                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">Start Time</label>
                   <input
                     type="time"
                     required
                     value={slot.startTime}
                     onChange={(e) => handleUpdateSlot(index, 'startTime', e.target.value)}
-                    className="w-full p-2 rounded-xl border border-neutral-300 bg-white text-xs"
+                    className="w-full p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">End Time</label>
+                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">End Time</label>
                   <input
                     type="time"
                     required
                     value={slot.endTime}
                     onChange={(e) => handleUpdateSlot(index, 'endTime', e.target.value)}
-                    className="w-full p-2 rounded-xl border border-neutral-300 bg-white text-xs"
+                    className="w-full p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">Tariff (INR)</label>
+                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">Tariff (INR)</label>
                   <input
                     type="number"
                     min={0}
@@ -507,7 +507,7 @@ export default function NewVenueView() {
                     required
                     value={slot.priceRupees}
                     onChange={(e) => handleUpdateSlot(index, 'priceRupees', parseFloat(e.target.value) || 0)}
-                    className="w-full p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-amber-700"
+                    className="w-full p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs font-bold text-[#0E5341]"
                   />
                 </div>
 
@@ -515,7 +515,7 @@ export default function NewVenueView() {
                   <button
                     type="button"
                     onClick={() => handleRemoveSlot(index)}
-                    className="p-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
+                    className="p-2 text-[#C4153B] hover:text-[#C4153B] hover:bg-[#C4153B]/10 rounded-lg transition-colors"
                     title="Remove Slot"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -528,11 +528,11 @@ export default function NewVenueView() {
 
         {/* Section 3: Facilities */}
         <div className="space-y-4">
-          <div className="border-b border-neutral-100 pb-2">
-            <h3 className="font-bold text-neutral-900 text-sm">
+          <div className="border-b border-[#E5E5EA] pb-2">
+            <h3 className="font-bold text-[#1D1D1F] text-sm">
               3. Amenities & Facilities Checklist
             </h3>
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[11px] text-[#6E6E73]">
               Select all available venue facilities to show on public cards.
             </p>
           </div>
@@ -544,17 +544,17 @@ export default function NewVenueView() {
                 <label
                   key={fac.name}
                   onClick={() => toggleFacility(fac.name)}
-                  className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start space-x-2 ${
+                  className={`p-3 rounded-xl border cursor-pointer transition-colors flex items-start space-x-2 ${
                     isChecked
-                      ? 'border-amber-600 bg-amber-50/50 text-neutral-900 font-semibold'
-                      : 'border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
+                      ? 'border-amber-600 bg-[#F4A900]/12/50 text-[#1D1D1F] font-semibold'
+                      : 'border-[#E5E5EA] bg-[#F5F5F7] text-[#6E6E73] hover:bg-[#F5F5F7]'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => {}}
-                    className="mt-0.5 rounded text-amber-600"
+                    className="mt-0.5 rounded text-[#0E5341]"
                   />
                   <div>
                     <div className="text-xs">{fac.name}</div>
@@ -570,12 +570,12 @@ export default function NewVenueView() {
               placeholder="Add custom facility (e.g. Swimming Pool, Kids Play Zone)..."
               value={customFacility}
               onChange={(e) => setCustomFacility(e.target.value)}
-              className="flex-1 p-2 rounded-xl border border-neutral-300 text-xs"
+              className="flex-1 p-2 rounded-xl border border-[#D2D2D7] text-xs"
             />
             <button
               type="button"
               onClick={handleAddCustomFacility}
-              className="bg-neutral-900 hover:bg-neutral-800 text-white font-semibold px-4 py-2 rounded-xl text-xs"
+              className="bg-[#1D1D1F] hover:bg-[#3A3A3D] text-white font-semibold px-4 py-2 rounded-xl text-xs"
             >
               Add Facility
             </button>
@@ -583,18 +583,18 @@ export default function NewVenueView() {
         </div>
 
         {/* Buttons */}
-        <div className="flex justify-end space-x-3 pt-4 border-t border-neutral-100">
+        <div className="flex justify-end space-x-3 pt-4 border-t border-[#E5E5EA]">
           <button
             type="button"
             onClick={() => router.back()}
-            className="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold px-4 py-2.5 rounded-xl"
+            className="bg-[#F5F5F7] hover:bg-neutral-200 text-[#1D1D1F] font-semibold px-4 py-2.5 rounded-xl"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-6 py-2.5 rounded-xl shadow-xs transition-colors disabled:opacity-50"
+            className="bg-[#0E5341] hover:bg-[#0A4032] text-white font-semibold px-6 py-2.5 rounded-xl shadow-xs transition-colors disabled:opacity-50"
           >
             {loading ? 'Creating Venue...' : 'Save & Publish Venue'}
           </button>

@@ -177,10 +177,10 @@ export default function PaymentsView({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-[#1D1D1F] tracking-tight">
             Payments, Refunds & Audit Trail
           </h1>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-xs text-[#6E6E73] mt-0.5">
             Verified Razorpay and offline transactions, real-time payment corrections, refund management, and audit log.
           </p>
         </div>
@@ -189,7 +189,7 @@ export default function PaymentsView({
           <a
             href="/api/export/bookings"
             download
-            className="inline-flex items-center space-x-1.5 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold px-4 py-2 rounded-xl border border-neutral-300 transition-colors shadow-xs"
+            className="inline-flex items-center space-x-1.5 bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] text-xs font-semibold px-4 py-2 rounded-xl border border-[#D2D2D7] transition-colors shadow-xs"
           >
             <Download className="w-4 h-4" />
             <span>Export Transactions CSV</span>
@@ -199,45 +199,45 @@ export default function PaymentsView({
 
       {/* Realtime Financial KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Total Payments Collected</div>
-          <div className="text-3xl font-extrabold text-emerald-600 mt-2">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Total Payments Collected</div>
+          <div className="text-3xl font-extrabold text-[#0E5341] mt-2">
             ₹{(totalPaidPaise / 100).toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-neutral-400 mt-1">Verified gross transactions</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Verified gross transactions</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Refunds Processed</div>
-          <div className="text-3xl font-extrabold text-[#B9684D] mt-2">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Refunds Processed</div>
+          <div className="text-3xl font-extrabold text-[#0E5341] mt-2">
             ₹{(totalRefundedPaise / 100).toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-neutral-400 mt-1">Returned to applicants</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Returned to applicants</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Net Revenue Retained</div>
-          <div className="text-3xl font-extrabold text-neutral-900 mt-2">
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Net Revenue Retained</div>
+          <div className="text-3xl font-extrabold text-[#1D1D1F] mt-2">
             ₹{(netRevenuePaise / 100).toLocaleString('en-IN')}
           </div>
-          <div className="text-[11px] text-neutral-400 mt-1">Total revenue minus refunds</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">Total revenue minus refunds</div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-xs">
-          <div className="text-xs font-semibold text-neutral-500 uppercase">Completed Payments</div>
-          <div className="text-3xl font-extrabold text-[#777B60] mt-2">{completedCount}</div>
-          <div className="text-[11px] text-neutral-400 mt-1">{payments.length} total transaction records</div>
+        <div className="bg-white rounded-2xl border border-[#E5E5EA] p-5 shadow-xs">
+          <div className="text-xs font-semibold text-[#6E6E73] uppercase">Completed Payments</div>
+          <div className="text-3xl font-extrabold text-[#0E5341] mt-2">{completedCount}</div>
+          <div className="text-[11px] text-[#6E6E73] mt-1">{payments.length} total transaction records</div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-neutral-200 pb-2 text-xs font-semibold">
+      <div className="flex space-x-2 border-b border-[#E5E5EA] pb-2 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('PAYMENTS')}
           className={`px-4 py-2 rounded-xl transition-colors ${
             activeTab === 'PAYMENTS'
-              ? 'bg-neutral-900 text-white'
-              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              ? 'bg-[#1D1D1F] text-white'
+              : 'text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#F5F5F7]'
           }`}
         >
           Payment Transactions ({payments.length})
@@ -246,8 +246,8 @@ export default function PaymentsView({
           onClick={() => setActiveTab('AUDIT')}
           className={`px-4 py-2 rounded-xl transition-colors ${
             activeTab === 'AUDIT'
-              ? 'bg-neutral-900 text-white'
-              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              ? 'bg-[#1D1D1F] text-white'
+              : 'text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#F5F5F7]'
           }`}
         >
           Audit Logs ({auditLogs.length})
@@ -255,10 +255,10 @@ export default function PaymentsView({
       </div>
 
       {activeTab === 'PAYMENTS' ? (
-        <div className="bg-white rounded-3xl border border-neutral-200 overflow-hidden shadow-xs">
+        <div className="bg-white rounded-3xl border border-[#E5E5EA] overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-semibold uppercase tracking-wider">
+              <thead className="bg-[#F5F5F7] border-b border-[#E5E5EA] text-[#6E6E73] font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Transaction ID</th>
                   <th className="py-3 px-4">Booking Ref / ID</th>
@@ -272,39 +272,39 @@ export default function PaymentsView({
               <tbody className="divide-y divide-neutral-100">
                 {payments.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-neutral-500">
+                    <td colSpan={7} className="py-8 text-center text-[#6E6E73]">
                       No payments recorded yet.
                     </td>
                   </tr>
                 ) : (
                   payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-neutral-50/70 transition-colors">
-                      <td className="py-3 px-4 font-mono font-semibold text-neutral-900">
+                    <tr key={p.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#1D1D1F]">
                         {p.razorpayPaymentId || p.id}
                       </td>
-                      <td className="py-3 px-4 font-mono text-neutral-600 font-semibold">{p.bookingReference || p.bookingId}</td>
+                      <td className="py-3 px-4 font-mono text-[#6E6E73] font-semibold">{p.bookingReference || p.bookingId}</td>
                       <td className="py-3 px-4">
-                        <span className="font-semibold text-neutral-800">{p.method || 'GATEWAY'}</span>
+                        <span className="font-semibold text-[#1D1D1F]">{p.method || 'GATEWAY'}</span>
                       </td>
-                      <td className="py-3 px-4 font-extrabold text-neutral-900">
+                      <td className="py-3 px-4 font-extrabold text-[#1D1D1F]">
                         ₹{(p.amountPaise / 100).toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             p.status === 'PAID'
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              ? 'bg-[#E7F0ED] text-[#0E5341] border-[#B9D1C9]'
                               : p.status === 'REFUNDED'
-                              ? 'bg-[#F4E9E3] text-[#8E4A34] border-[#E3C8BC]'
+                              ? 'bg-[#F5F5F7] text-[#0E5341] border-[#D2D2D7]'
                               : p.status === 'FAILED'
-                              ? 'bg-red-100 text-red-800 border-red-300'
-                              : 'bg-neutral-100 text-neutral-700 border-neutral-300'
+                              ? 'bg-[#C4153B]/15 text-[#C4153B] border-[#C4153B]/40'
+                              : 'bg-[#F5F5F7] text-[#1D1D1F] border-[#D2D2D7]'
                           }`}
                         >
                           {p.status}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-neutral-500">
+                      <td className="py-3 px-4 text-[#6E6E73]">
                         {p.paidAt
                           ? new Date(p.paidAt).toLocaleDateString('en-IN', {
                               day: 'numeric',
@@ -319,7 +319,7 @@ export default function PaymentsView({
                         <div className="flex items-center justify-end space-x-1.5">
                           <button
                             onClick={() => openEditModal(p)}
-                            className="inline-flex items-center space-x-1 text-[11px] font-semibold text-neutral-700 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 px-2.5 py-1 rounded-lg transition-colors border border-neutral-300"
+                            className="inline-flex items-center space-x-1 text-[11px] font-semibold text-[#1D1D1F] hover:text-[#1D1D1F] bg-[#F5F5F7] hover:bg-neutral-200 px-2.5 py-1 rounded-lg transition-colors border border-[#D2D2D7]"
                             title="Edit Payment Details"
                           >
                             <Edit3 className="w-3 h-3" />
@@ -329,7 +329,7 @@ export default function PaymentsView({
                           {p.status === 'PAID' && (
                             <button
                               onClick={() => openRefundModal(p)}
-                              className="inline-flex items-center space-x-1 text-[11px] font-semibold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg transition-colors border border-red-200"
+                              className="inline-flex items-center space-x-1 text-[11px] font-semibold text-[#C4153B] hover:text-[#C4153B] bg-[#C4153B]/10 hover:bg-[#C4153B]/15 px-2.5 py-1 rounded-lg transition-colors border border-[#C4153B]/30"
                               title="Process Refund"
                             >
                               <RotateCcw className="w-3 h-3" />
@@ -347,10 +347,10 @@ export default function PaymentsView({
         </div>
       ) : (
         /* Audit Logs Tab */
-        <div className="bg-white rounded-3xl border border-neutral-200 overflow-hidden shadow-xs">
+        <div className="bg-white rounded-3xl border border-[#E5E5EA] overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-semibold uppercase tracking-wider">
+              <thead className="bg-[#F5F5F7] border-b border-[#E5E5EA] text-[#6E6E73] font-semibold uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Timestamp</th>
                   <th className="py-3 px-4">Actor</th>
@@ -361,8 +361,8 @@ export default function PaymentsView({
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {auditLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-neutral-50/70 transition-colors">
-                    <td className="py-3 px-4 text-neutral-500 whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-[#F5F5F7]/70 transition-colors">
+                    <td className="py-3 px-4 text-[#6E6E73] whitespace-nowrap">
                       {new Date(log.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
@@ -371,16 +371,16 @@ export default function PaymentsView({
                         minute: '2-digit',
                       })}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-neutral-900">
+                    <td className="py-3 px-4 font-semibold text-[#1D1D1F]">
                       {log.adminName || 'System'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded text-[11px] font-medium">
+                      <span className="bg-[#F5F5F7] text-[#1D1D1F] px-2 py-0.5 rounded text-[11px] font-medium">
                         {log.entityType} ({log.entityId})
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-bold text-neutral-900">{log.action}</td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-neutral-600 max-w-xs truncate">
+                    <td className="py-3 px-4 font-bold text-[#1D1D1F]">{log.action}</td>
+                    <td className="py-3 px-4 font-mono text-[11px] text-[#6E6E73] max-w-xs truncate">
                       {JSON.stringify(log.newValue || log.oldValue)}
                     </td>
                   </tr>
@@ -393,42 +393,42 @@ export default function PaymentsView({
 
       {/* Edit Payment Modal */}
       {editTarget && (
-        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-[#1D1D1F]/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleUpdatePayment}
             className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 shadow-xl text-xs"
           >
-            <div className="flex items-center space-x-2 text-neutral-900">
-              <CreditCard className="w-5 h-5 text-amber-600" />
+            <div className="flex items-center space-x-2 text-[#1D1D1F]">
+              <CreditCard className="w-5 h-5 text-[#0E5341]" />
               <h3 className="text-base font-bold">Edit Payment Record</h3>
             </div>
 
-            <p className="text-neutral-600">
+            <p className="text-[#6E6E73]">
               Update payment amount, payment method, or transaction status for{' '}
               <strong className="font-mono">{editTarget.razorpayPaymentId || editTarget.id}</strong>.
             </p>
 
             {editError && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl">
+              <div className="p-3 bg-[#C4153B]/10 border border-[#C4153B]/30 text-[#C4153B] rounded-xl">
                 {editError}
               </div>
             )}
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
                 Booking Reference
               </label>
               <input
                 type="text"
                 disabled
                 value={editTarget.bookingReference || editTarget.bookingId}
-                className="w-full p-2.5 rounded-xl border border-neutral-200 bg-neutral-100 font-mono text-neutral-700"
+                className="w-full p-2.5 rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] font-mono text-[#1D1D1F]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
-                Payment Amount in INR <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
+                Payment Amount in INR <span className="text-[#C4153B]">*</span>
               </label>
               <input
                 type="number"
@@ -438,22 +438,22 @@ export default function PaymentsView({
                 value={editAmountRupees}
                 onChange={(e) => setEditAmountRupees(e.target.value)}
                 placeholder="Enter exact payment amount (e.g. 8750)"
-                className="w-full p-2.5 rounded-xl border border-neutral-300 font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] font-bold text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0E5341] bg-white"
               />
-              <span className="text-[10px] text-neutral-400 mt-0.5 block">
+              <span className="text-[10px] text-[#6E6E73] mt-0.5 block">
                 Any valid positive value in Rupees. Changes reflect immediately in revenue totals.
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">
+                <label className="block font-semibold text-[#1D1D1F] mb-1">
                   Payment Method
                 </label>
                 <select
                   value={editMethod}
                   onChange={(e) => setEditMethod(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-neutral-300 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] font-semibold focus:outline-none focus:ring-2 focus:ring-[#0E5341] bg-white"
                 >
                   <option value="CASH">Cash</option>
                   <option value="OFFLINE_UPI">UPI Transfer</option>
@@ -465,13 +465,13 @@ export default function PaymentsView({
               </div>
 
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">
+                <label className="block font-semibold text-[#1D1D1F] mb-1">
                   Payment Status
                 </label>
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as PaymentStatus)}
-                  className="w-full p-2.5 rounded-xl border border-neutral-300 font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] font-semibold focus:outline-none focus:ring-2 focus:ring-[#0E5341] bg-white"
                 >
                   <option value="PAID">PAID</option>
                   <option value="REFUNDED">REFUNDED</option>
@@ -482,7 +482,7 @@ export default function PaymentsView({
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
                 Reason / Administrative Note
               </label>
               <textarea
@@ -490,11 +490,11 @@ export default function PaymentsView({
                 placeholder="e.g. Corrected cash receipt discrepancy, verified with bank register."
                 value={editReason}
                 onChange={(e) => setEditReason(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
-            <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800">
+            <div className="p-2.5 bg-[#F4A900]/12 border border-[#F4A900]/40 rounded-xl text-[11px] text-[#1D1D1F]">
               <strong>Mathematical Verification:</strong> Setting this payment to <strong>PAID</strong> locks the verified payment and marks the booking as confirmed.
             </div>
 
@@ -502,14 +502,14 @@ export default function PaymentsView({
               <button
                 type="button"
                 onClick={() => setEditTarget(null)}
-                className="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold px-4 py-2 rounded-xl"
+                className="bg-[#F5F5F7] hover:bg-neutral-200 text-[#1D1D1F] font-semibold px-4 py-2 rounded-xl"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={editLoading}
-                className="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-5 py-2 rounded-xl disabled:opacity-50"
+                className="bg-[#0E5341] hover:bg-[#0A4032] text-white font-semibold px-5 py-2 rounded-xl disabled:opacity-50"
               >
                 {editLoading ? 'Saving...' : 'Save Payment Changes'}
               </button>
@@ -520,29 +520,29 @@ export default function PaymentsView({
 
       {/* Refund Modal (FR-23) */}
       {refundTarget && (
-        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-[#1D1D1F]/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
           <form
             onSubmit={handleIssueRefund}
             className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 shadow-xl text-xs"
           >
-            <div className="flex items-center space-x-2 text-red-600">
+            <div className="flex items-center space-x-2 text-[#C4153B]">
               <RotateCcw className="w-5 h-5" />
-              <h3 className="text-base font-bold text-neutral-900">Process Refund</h3>
+              <h3 className="text-base font-bold text-[#1D1D1F]">Process Refund</h3>
             </div>
 
-            <p className="text-neutral-600">
+            <p className="text-[#6E6E73]">
               Initiate a full or partial refund for transaction{' '}
               <strong className="font-mono">{refundTarget.razorpayPaymentId || refundTarget.id}</strong>.
             </p>
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl">
+              <div className="p-3 bg-[#C4153B]/10 border border-[#C4153B]/30 text-[#C4153B] rounded-xl">
                 {error}
               </div>
             )}
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
                 Refund Amount in INR (Max: ₹{(refundTarget.amountPaise / 100).toLocaleString('en-IN')})
               </label>
               <input
@@ -554,20 +554,20 @@ export default function PaymentsView({
                 onChange={(e) =>
                   setRefundAmountPaise(Math.round(parseFloat(e.target.value || '0') * 100))
                 }
-                className="w-full p-2.5 rounded-xl border border-neutral-300 font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] font-bold text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#C4153B]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
-                Refund Reason / Administrative Note <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
+                Refund Reason / Administrative Note <span className="text-[#C4153B]">*</span>
               </label>
               <textarea
                 required
                 rows={2}
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] focus:outline-none focus:ring-2 focus:ring-[#C4153B]"
               />
             </div>
 
@@ -575,14 +575,14 @@ export default function PaymentsView({
               <button
                 type="button"
                 onClick={() => setRefundTarget(null)}
-                className="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold px-4 py-2 rounded-xl"
+                className="bg-[#F5F5F7] hover:bg-neutral-200 text-[#1D1D1F] font-semibold px-4 py-2 rounded-xl"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="bg-red-600 hover:bg-red-500 text-white font-semibold px-5 py-2 rounded-xl disabled:opacity-50"
+                className="bg-[#C4153B] hover:bg-[#A31031] text-white font-semibold px-5 py-2 rounded-xl disabled:opacity-50"
               >
                 {loading ? 'Processing...' : 'Confirm & Process Refund'}
               </button>

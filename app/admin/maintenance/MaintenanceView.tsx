@@ -82,39 +82,39 @@ export default function MaintenanceView({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-[#1D1D1F] tracking-tight">
           Calendar & Maintenance Management
         </h1>
-        <p className="text-xs text-neutral-500 mt-0.5">
+        <p className="text-xs text-[#6E6E73] mt-0.5">
           Schedule repair windows, deep cleaning, or facility upgrades across any community venue to block public slots.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Create Maintenance Form */}
-        <div className="lg:col-span-5 bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base border-b border-neutral-100 pb-3">
-            <Wrench className="w-4 h-4 text-amber-600" />
+        <div className="lg:col-span-5 bg-white rounded-3xl border border-[#E5E5EA] p-6 shadow-xs space-y-4">
+          <div className="flex items-center space-x-2 text-[#1D1D1F] font-bold text-base border-b border-[#E5E5EA] pb-3">
+            <Wrench className="w-4 h-4 text-[#0E5341]" />
             <span>Schedule Maintenance Window</span>
           </div>
 
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl">
+            <div className="p-3 bg-[#C4153B]/10 border border-[#C4153B]/30 text-[#C4153B] text-xs rounded-xl">
               {error}
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center space-x-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="p-3 bg-[#E7F0ED] border border-[#B9D1C9] text-[#0E5341] text-xs rounded-xl flex items-center space-x-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#0E5341] shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
 
           {warnings.length > 0 && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl space-y-1">
+            <div className="p-3.5 bg-[#F4A900]/12 border border-[#F4A900]/40 text-[#1D1D1F] text-xs rounded-xl space-y-1">
               <div className="font-bold flex items-center space-x-1">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-[#0E5341] shrink-0" />
                 <span>Conflict Warnings Detected (FR-28)</span>
               </div>
               <ul className="list-disc ml-4 space-y-0.5">
@@ -127,8 +127,8 @@ export default function MaintenanceView({
 
           <form onSubmit={handleCreate} className="space-y-4 text-xs">
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
-                Select Venue <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
+                Select Venue <span className="text-[#C4153B]">*</span>
               </label>
               <select
                 value={selectedHallId}
@@ -136,7 +136,7 @@ export default function MaintenanceView({
                   setSelectedHallId(e.target.value);
                   setSlotId('');
                 }}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               >
                 {venues.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -148,40 +148,40 @@ export default function MaintenanceView({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">
-                  Start Date <span className="text-red-500">*</span>
+                <label className="block font-semibold text-[#1D1D1F] mb-1">
+                  Start Date <span className="text-[#C4153B]">*</span>
                 </label>
                 <input
                   type="date"
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full p-2 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full p-2 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-neutral-700 mb-1">
-                  End Date <span className="text-red-500">*</span>
+                <label className="block font-semibold text-[#1D1D1F] mb-1">
+                  End Date <span className="text-[#C4153B]">*</span>
                 </label>
                 <input
                   type="date"
                   required
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full p-2 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full p-2 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
                 Affected Slot (Leave empty for Full Day)
               </label>
               <select
                 value={slotId}
                 onChange={(e) => setSlotId(e.target.value)}
-                className="w-full p-2 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               >
                 <option value="">Entire Day (All Slots Blocked)</option>
                 {currentVenue?.timeSlots.map((s) => (
@@ -193,8 +193,8 @@ export default function MaintenanceView({
             </div>
 
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
-                Description / Purpose <span className="text-red-500">*</span>
+              <label className="block font-semibold text-[#1D1D1F] mb-1">
+                Description / Purpose <span className="text-[#C4153B]">*</span>
               </label>
               <textarea
                 required
@@ -202,14 +202,14 @@ export default function MaintenanceView({
                 placeholder="e.g. Electrical rewiring, floor polishing, generator maintenance..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-semibold py-2.5 px-4 rounded-xl transition-colors shadow-xs disabled:opacity-50"
+              className="w-full bg-[#1D1D1F] hover:bg-[#3A3A3D] text-white font-semibold py-2.5 px-4 rounded-xl transition-colors shadow-xs disabled:opacity-50"
             >
               {loading ? 'Scheduling...' : 'Save Maintenance Blockout'}
             </button>
@@ -217,18 +217,18 @@ export default function MaintenanceView({
         </div>
 
         {/* Existing Maintenance Windows List */}
-        <div className="lg:col-span-7 bg-white rounded-3xl border border-neutral-200 p-6 shadow-xs space-y-4">
-          <div className="flex flex-wrap justify-between items-center border-b border-neutral-100 pb-3 gap-2">
-            <div className="font-bold text-neutral-900 text-base">
+        <div className="lg:col-span-7 bg-white rounded-3xl border border-[#E5E5EA] p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap justify-between items-center border-b border-[#E5E5EA] pb-3 gap-2">
+            <div className="font-bold text-[#1D1D1F] text-base">
               Scheduled Maintenance Entries ({filteredMaintenance.length})
             </div>
 
             <div className="flex items-center space-x-2 text-xs">
-              <span className="text-neutral-500">Filter:</span>
+              <span className="text-[#6E6E73]">Filter:</span>
               <select
                 value={filterHallId}
                 onChange={(e) => setFilterHallId(e.target.value)}
-                className="p-1.5 rounded-lg border border-neutral-200 text-xs"
+                className="p-1.5 rounded-lg border border-[#E5E5EA] text-xs"
               >
                 <option value="ALL">All Venues</option>
                 {venues.map((v) => (
@@ -242,7 +242,7 @@ export default function MaintenanceView({
 
           <div className="space-y-3">
             {filteredMaintenance.length === 0 ? (
-              <div className="py-8 text-center text-xs text-neutral-500">
+              <div className="py-8 text-center text-xs text-[#6E6E73]">
                 No active maintenance windows scheduled for this selection.
               </div>
             ) : (
@@ -251,15 +251,15 @@ export default function MaintenanceView({
                 return (
                   <div
                     key={m.id}
-                    className="p-4 rounded-2xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs"
+                    className="p-4 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7]/50 space-y-2 text-xs"
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="font-bold text-neutral-900 flex items-center space-x-1.5">
-                          <Building2 className="w-3.5 h-3.5 text-amber-600" />
+                        <div className="font-bold text-[#1D1D1F] flex items-center space-x-1.5">
+                          <Building2 className="w-3.5 h-3.5 text-[#0E5341]" />
                           <span>{venueObj?.name || m.hallId}</span>
                         </div>
-                        <div className="text-[11px] text-neutral-500 flex items-center space-x-2 mt-0.5">
+                        <div className="text-[11px] text-[#6E6E73] flex items-center space-x-2 mt-0.5">
                           <span>
                             {m.startDate} {m.startDate !== m.endDate && `to ${m.endDate}`}
                           </span>
@@ -270,12 +270,12 @@ export default function MaintenanceView({
                         </div>
                       </div>
 
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8E1D6] text-[#252522] border border-[#D6CEC0]">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E5E5EA] text-[#1D1D1F] border border-[#D2D2D7]">
                         {m.status}
                       </span>
                     </div>
 
-                    <p className="text-neutral-700 bg-white p-2.5 rounded-xl border border-neutral-200 leading-relaxed">
+                    <p className="text-[#1D1D1F] bg-white p-2.5 rounded-xl border border-[#E5E5EA] leading-relaxed">
                       {m.description}
                     </p>
                   </div>
