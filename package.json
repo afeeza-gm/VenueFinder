@@ -11,13 +11,10 @@
     "db:seed": "node scripts/setup-db.mjs"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
-    "gsap": "^3.15.1",
     "jose": "^6.2.13",
     "lucide-react": "^1.61.0",
-    "motion": "^15.0.3",
     "mysql2": "^3.24.6",
     "next": "16.4.2",
     "razorpay": "^2.9.8",

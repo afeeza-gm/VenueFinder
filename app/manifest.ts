@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Venuo: Community Halls & Auditoriums',
     short_name: 'Venuo',
     description:
-      'Discover and book verified community halls, marriage mandapams, and cultural auditoriums across Dakshina Kannada with live slot availability.',
+      'Discover and book verified community halls, marriage mandapams, and cultural auditoriums across Dakshina Kannada with real-time slot availability.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FFFFFF',
-    theme_color: '#0E5341',
+    background_color: '#F8F6F1',
+    theme_color: '#B9684D',
     categories: ['lifestyle', 'events', 'business'],
     icons: [
       {

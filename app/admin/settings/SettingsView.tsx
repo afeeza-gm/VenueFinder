@@ -197,20 +197,20 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-[#1D1D1F] tracking-tight">
+        <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
           Hall Profile & System Configuration
         </h1>
-        <p className="text-xs text-[#6E6E73] mt-0.5">
+        <p className="text-xs text-neutral-500 mt-0.5">
           Update public hall details, advance percentage tariffs, payment hold windows, and cancellation policies.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         {/* Hall Details Form (FR-2) */}
-        <div className="bg-white rounded-3xl border border-[#E5E5EA] p-6 sm:p-8 shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-[#E5E5EA] pb-3">
-            <div className="flex items-center space-x-2 text-[#1D1D1F] font-bold text-base">
-              <Building className="w-4 h-4 text-[#0E5341]" />
+        <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+            <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base">
+              <Building className="w-4 h-4 text-amber-600" />
               <span>Public Hall Information</span>
             </div>
 
@@ -219,7 +219,7 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                 value={selectedHallId}
                 onChange={(e) => handleSelectHall(e.target.value)}
                 aria-label="Select vendor hall to edit"
-                className="text-xs font-semibold bg-[#F5F5F7] border border-[#E5E5EA] rounded-lg px-2.5 py-1.5 max-w-[200px] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
+                className="text-xs font-semibold bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1.5 max-w-[200px] focus:outline-none focus:ring-2 focus:ring-amber-500"
               >
                 {vendorList.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -231,89 +231,89 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
           </div>
 
           {hallMsg && (
-            <div className="p-3 bg-[#E7F0ED] border border-[#B9D1C9] text-[#0E5341] text-xs rounded-xl flex items-center space-x-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#0E5341] shrink-0" />
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center space-x-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{hallMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleSaveHall} className="space-y-4 text-xs">
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">Hall Name</label>
+              <label className="block font-semibold text-neutral-700 mb-1">Hall Name</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-[#1D1D1F] mb-1">Capacity (Guests)</label>
+                <label className="block font-semibold text-neutral-700 mb-1">Capacity (Guests)</label>
                 <input
                   type="number"
                   value={capacity}
                   onChange={(e) => setCapacity(parseInt(e.target.value, 10) || 0)}
-                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1D1D1F] mb-1">Contact Phone</label>
+                <label className="block font-semibold text-neutral-700 mb-1">Contact Phone</label>
                 <input
                   type="text"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">Contact Email</label>
+              <label className="block font-semibold text-neutral-700 mb-1">Contact Email</label>
               <input
                 type="email"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">Address</label>
+              <label className="block font-semibold text-neutral-700 mb-1">Address</label>
               <input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">Description</label>
+              <label className="block font-semibold text-neutral-700 mb-1">Description</label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">Rules & Guidelines</label>
+              <label className="block font-semibold text-neutral-700 mb-1">Rules & Guidelines</label>
               <textarea
                 rows={4}
                 value={rules}
                 onChange={(e) => setRules(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs font-mono focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs font-mono focus:ring-2 focus:ring-amber-500"
               />
             </div>
 
             <button
               type="submit"
               disabled={savingHall}
-              className="w-full bg-[#1D1D1F] hover:bg-[#3A3A3D] text-white font-semibold py-2.5 rounded-xl transition-colors shadow-xs"
+              className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-semibold py-2.5 rounded-xl transition-colors shadow-xs"
             >
               {savingHall ? 'Saving...' : 'Update Hall Details'}
             </button>
@@ -321,22 +321,22 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
         </div>
 
         {/* System Settings & Policies */}
-        <div className="bg-white rounded-3xl border border-[#E5E5EA] p-6 sm:p-8 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 text-[#1D1D1F] font-bold text-base border-b border-[#E5E5EA] pb-3">
-            <Sliders className="w-4 h-4 text-[#0E5341]" />
+        <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+          <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base border-b border-neutral-100 pb-3">
+            <Sliders className="w-4 h-4 text-amber-600" />
             <span>Booking & Payment Policies</span>
           </div>
 
           {settingsMsg && (
-            <div className="p-3 bg-[#E7F0ED] border border-[#B9D1C9] text-[#0E5341] text-xs rounded-xl flex items-center space-x-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#0E5341] shrink-0" />
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center space-x-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{settingsMsg}</span>
             </div>
           )}
 
           <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">
+              <label className="block font-semibold text-neutral-700 mb-1">
                 Advance Required Percentage (%)
               </label>
               <input
@@ -346,15 +346,15 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                 max={100}
                 value={advancePercent}
                 onChange={(e) => setAdvancePercent(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
-              <span className="text-[10px] text-[#6E6E73] mt-0.5 block">
+              <span className="text-[10px] text-neutral-400 mt-0.5 block">
                 Percentage of slot tariff due upon approval to lock reservation.
               </span>
             </div>
 
             <div>
-              <label className="block font-semibold text-[#1D1D1F] mb-1">
+              <label className="block font-semibold text-neutral-700 mb-1">
                 Hold Window Duration (Hours)
               </label>
               <input
@@ -363,16 +363,16 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                 max={168}
                 value={holdHours}
                 onChange={(e) => setHoldHours(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
               />
-              <span className="text-[10px] text-[#6E6E73] mt-0.5 block">
+              <span className="text-[10px] text-neutral-400 mt-0.5 block">
                 Hours an approved booking slot is held before auto-releasing if unpaid.
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-[#1D1D1F] mb-1">
+                <label className="block font-semibold text-neutral-700 mb-1">
                   100% Refund Threshold (Days)
                 </label>
                 <input
@@ -380,12 +380,12 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                   min={1}
                   value={fullRefundDays}
                   onChange={(e) => setFullRefundDays(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1D1D1F] mb-1">
+                <label className="block font-semibold text-neutral-700 mb-1">
                   50% Refund Threshold (Days)
                 </label>
                 <input
@@ -393,7 +393,7 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                   min={1}
                   value={partialRefundDays}
                   onChange={(e) => setPartialRefundDays(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#D2D2D7] text-xs focus:ring-2 focus:ring-[#0E5341]"
+                  className="w-full p-2.5 rounded-xl border border-neutral-300 text-xs focus:ring-2 focus:ring-amber-500"
                 />
               </div>
             </div>
@@ -401,23 +401,23 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
             <button
               type="submit"
               disabled={savingSettings}
-              className="w-full bg-[#1D1D1F] hover:bg-[#3A3A3D] text-white font-semibold py-2.5 rounded-xl transition-colors shadow-xs"
+              className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-semibold py-2.5 rounded-xl transition-colors shadow-xs"
             >
               {savingSettings ? 'Saving...' : 'Save Policy Settings'}
             </button>
           </form>
 
           {/* Time Slots Preview */}
-          <div className="pt-4 border-t border-[#E5E5EA]">
-            <div className="font-bold text-[#1D1D1F] text-xs mb-2">Configured Time Slots & Base Prices ({activeHall.name})</div>
+          <div className="pt-4 border-t border-neutral-100">
+            <div className="font-bold text-neutral-900 text-xs mb-2">Configured Time Slots & Base Prices ({activeHall.name})</div>
             <div className="space-y-2">
               {activeHall.timeSlots.map((s) => (
-                <div key={s.id} className="p-2.5 rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] flex justify-between items-center text-xs">
+                <div key={s.id} className="p-2.5 rounded-xl border border-neutral-200 bg-neutral-50 flex justify-between items-center text-xs">
                   <div>
-                    <div className="font-semibold text-[#1D1D1F]">{s.label}</div>
-                    <div className="text-[10px] text-[#6E6E73]">{s.startTime} to {s.endTime}</div>
+                    <div className="font-semibold text-neutral-800">{s.label}</div>
+                    <div className="text-[10px] text-neutral-500">{s.startTime} to {s.endTime}</div>
                   </div>
-                  <div className="font-mono font-bold text-[#1D1D1F]">
+                  <div className="font-mono font-bold text-neutral-900">
                     ₹{(s.basePricePaise / 100).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -428,13 +428,13 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
       </div>
 
       {/* Per-Vendor Commission Configuration */}
-      <div className="bg-white rounded-3xl border border-[#E5E5EA] p-6 sm:p-8 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5EA] pb-3">
-          <div className="flex items-center space-x-2 text-[#1D1D1F] font-bold text-base">
-            <Percent className="w-4 h-4 text-[#0E5341]" />
+      <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+          <div className="flex items-center space-x-2 text-neutral-900 font-bold text-base">
+            <Percent className="w-4 h-4 text-amber-600" />
             <span>Vendor / Venue Advance, Deposit & Commission Rates</span>
           </div>
-          <span className="text-[11px] text-[#6E6E73]">
+          <span className="text-[11px] text-neutral-500">
             Configure advance %, refundable cleaning deposit (₹), and commission % for each venue ({vendorList.length} venues)
           </span>
         </div>
@@ -443,14 +443,14 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
           <div
             className={`p-3 border text-xs rounded-xl flex items-center space-x-1.5 ${
               commissionMsg.type === 'success'
-                ? 'bg-[#E7F0ED] border-[#B9D1C9] text-[#0E5341]'
-                : 'bg-[#C4153B]/10 border-[#C4153B]/30 text-[#C4153B]'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-red-50 border-red-200 text-red-700'
             }`}
           >
             {commissionMsg.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-[#0E5341] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-[#C4153B] shrink-0" />
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
             )}
             <span>{commissionMsg.text}</span>
           </div>
@@ -460,16 +460,16 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
           {vendorList.map((vendor) => (
             <div
               key={vendor.id}
-              className="p-3.5 rounded-2xl border border-[#E5E5EA] bg-[#F5F5F7]/70 flex flex-wrap items-center justify-between gap-3"
+              className="p-3.5 rounded-2xl border border-neutral-200 bg-neutral-50/70 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-[#1D1D1F] text-xs truncate">{vendor.name}</div>
-                <div className="text-[11px] text-[#6E6E73] truncate">{vendor.location}</div>
+                <div className="font-bold text-neutral-900 text-xs truncate">{vendor.name}</div>
+                <div className="text-[11px] text-neutral-500 truncate">{vendor.location}</div>
               </div>
 
               <div className="flex flex-wrap items-end gap-2 shrink-0">
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
                     Advance (%)
                   </label>
                   <input
@@ -482,12 +482,12 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                       setVendorAdvances((prev) => ({ ...prev, [vendor.id]: e.target.value }))
                     }
                     aria-label={`Advance percentage for ${vendor.name}`}
-                    className="w-20 p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs font-bold text-[#0E5341] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
+                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-[#B9684D] focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
                     Deposit (₹)
                   </label>
                   <input
@@ -499,12 +499,12 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                       setVendorDeposits((prev) => ({ ...prev, [vendor.id]: e.target.value }))
                     }
                     aria-label={`Cleaning deposit for ${vendor.name}`}
-                    className="w-24 p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs font-bold text-[#1D1D1F] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
+                    className="w-24 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-neutral-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#6E6E73] mb-0.5">
+                  <label className="block text-[10px] font-semibold text-neutral-500 mb-0.5">
                     Commission (%)
                   </label>
                   <input
@@ -517,7 +517,7 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                       setCommissions((prev) => ({ ...prev, [vendor.id]: e.target.value }))
                     }
                     aria-label={`Commission percentage for ${vendor.name}`}
-                    className="w-20 p-2 rounded-xl border border-[#D2D2D7] bg-white text-xs font-bold text-[#0E5341] focus:outline-none focus:ring-2 focus:ring-[#0E5341]"
+                    className="w-20 p-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
@@ -525,7 +525,7 @@ export default function SettingsView({ hall, halls, settings }: SettingsViewProp
                   type="button"
                   disabled={savingVendorId === vendor.id}
                   onClick={() => handleSaveVendorCommission(vendor.id, vendor.name)}
-                  className="inline-flex items-center space-x-1 bg-[#1D1D1F] hover:bg-[#3A3A3D] text-white text-xs font-semibold px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
+                  className="inline-flex items-center space-x-1 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingVendorId === vendor.id ? 'Saving...' : 'Save'}</span>
