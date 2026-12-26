@@ -10,7 +10,10 @@
       "description": "A massive community destination perfect for grand traditional marriages and large family receptions.",
       "rules": "1. Hall premises must be vacated strictly by the conclusion of the booked time slot.\n2. Moderate decibel sound limits must be observed after 10:00 PM per civic guidelines.\n3. Advance payment is required to confirm reservation within the 48-hour hold window.\n4. Cleanliness of the dining and catering bays must be maintained.",
       "contactPhone": "+91 94481 23450",
-      "contactEmail": "contact@ansariyaauditorium.com"
+      "contactEmail": "contact@ansariyaauditorium.com",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-kvg",
@@ -22,7 +25,10 @@
       "description": "Massive multi-hall landmark featuring dedicated dual-catering layouts (separate veg/non-veg spaces), extensive heavy-duty kitchens, and expansive vehicle parking.",
       "rules": "1. Separate vegetarian and non-vegetarian catering sections must be strictly observed.\n2. Campus security regulations apply for late night vehicle movement.\n3. Advance payment of 25% locks the slot atomically upon supervisor confirmation.\n4. Outside decorators must clear scaffolding within 3 hours of event closure.",
       "contactPhone": "+91 94482 34561",
-      "contactEmail": "kvgbhavana@kvg.edu.in"
+      "contactEmail": "kvgbhavana@kvg.edu.in",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-okkaliga",
@@ -34,7 +40,10 @@
       "description": "Newly renovated, premium 28,000 sq. ft. modern architectural masterpiece featuring a massive underground basement dining hall fitting over 1,500 people.",
       "rules": "1. Underground basement dining hall elevators and escalators are monitored by building security.\n2. Advance payment is required upon supervisor approval to secure slot hold.\n3. Waste disposal must be segregated at source in the utility collection bay.",
       "contactPhone": "+91 94483 45672",
-      "contactEmail": "info@okkaligabhavana.org"
+      "contactEmail": "info@okkaligabhavana.org",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-havyaka",
@@ -46,7 +55,10 @@
       "description": "Clean, peaceful traditional venue positioned comfortably away from city traffic jams, located right adjacent to the Balamuri Ganapati Temple.",
       "rules": "1. Pure vegetarian catering is permitted on hall premises.\n2. Temple sanctity guidelines and peaceful decibel norms must be respected.\n3. 25% advance locks the reservation atomically.",
       "contactPhone": "+91 94484 56783",
-      "contactEmail": "contact@havyakasabhaputtur.org"
+      "contactEmail": "contact@havyakasabhaputtur.org",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-janapriya",
@@ -58,7 +70,10 @@
       "description": "Beautiful, sprawling green lawn venue featuring distinct standalone architecture, flexible separate dining spaces, and massive outdoor vehicle parking grounds.",
       "rules": "1. Highway approach and parking marshals must ensure clear vehicle corridors.\n2. Lawn decorations and tent stakes must not damage underground turf irrigation.\n3. Amplified music transitions indoors by 10:00 PM.",
       "contactPhone": "+91 94485 67894",
-      "contactEmail": "janapriyagardens@gmail.com"
+      "contactEmail": "janapriyagardens@gmail.com",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-indian",
@@ -70,7 +85,10 @@
       "description": "Strategic central crossroads venue built with an accessible all-ground-floor design where the main seating hall, stage, and catering bays align seamlessly on a single tier.",
       "rules": "1. Ground-floor accessibility ramps and fire egress points must remain unobstructed.\n2. Automatic generator fuel backup surcharge applies for continuous power over 8 hours.\n3. Advance payment holds slot exclusively for 48 hours.",
       "contactPhone": "+91 94486 78905",
-      "contactEmail": "indianauditorium.mani@gmail.com"
+      "contactEmail": "indianauditorium.mani@gmail.com",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-sagar",
@@ -82,7 +100,10 @@
       "description": "Premium, heavily soundproofed multi-tier venue offering robust central air conditioning, pristine indoor acoustic treatments, and an isolated dining hall layout lower down.",
       "rules": "1. Central air conditioning and acoustic sound limiter guidelines apply.\n2. Separate lower-tier dining access requires designated catering crew passes.\n3. Advance payment locks slot upon supervisor approval.",
       "contactPhone": "+91 94487 89016",
-      "contactEmail": "sagarnarikombu@sagarauditorium.com"
+      "contactEmail": "sagarnarikombu@sagarauditorium.com",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-adyar",
@@ -94,7 +115,10 @@
       "description": "One of the district's premier luxury destination landmarks blending magnificent indoor grand halls with beautiful, manicured open-air green lawns.",
       "rules": "1. Lawn ceremonies must conform to civic decibel guidelines past 10:00 PM.\n2. Highway parking marshals provided for large gatherings.\n3. Full reservation tariff includes generator backup and housekeeping.",
       "contactPhone": "+91 824 227 7888",
-      "contactEmail": "bookings@adyar.garden"
+      "contactEmail": "bookings@adyar.garden",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     },
     {
       "id": "hall-shoolin",
@@ -106,7 +130,10 @@
       "description": "Ultra-premium, upscale resort-style palace featuring soundproof interiors, private luxury stay suites, and a dramatic movable stage system set over a sleek swimming pool.",
       "rules": "1. Pool safety protocols and movable stage operations monitored by certified staff.\n2. Private luxury suites check-in coordinated with event timeline.\n3. 25% advance holds booking upon supervisor confirmation.",
       "contactPhone": "+91 824 298 9999",
-      "contactEmail": "concierge@shoolinpalace.com"
+      "contactEmail": "concierge@shoolinpalace.com",
+      "commissionPercentage": 10,
+      "advancePercentage": 25,
+      "cleaningDepositPaise": 500000
     }
   ],
   "timeSlots": [
@@ -642,13 +669,12 @@
       "eventType": "Destination Wedding Gala",
       "guestCount": 1600,
       "notes": "Open lawn lighting setup on the manicured grounds.",
-      "status": "APPROVED_AWAITING_PAYMENT",
+      "status": "EXPIRED",
       "holdExpiresAt": "2026-10-29T08:17:09.923Z",
       "totalAmountPaise": 9500000,
       "advanceAmountPaise": 2375000,
-      "activeSlotKey": "hall-adyar_2026-11-02_slot-adyar-evening",
       "createdAt": "2026-10-27T08:17:09.923Z",
-      "updatedAt": "2026-10-27T08:17:09.923Z"
+      "updatedAt": "2026-12-26T11:25:34.790Z"
     }
   ],
   "payments": [
@@ -694,5 +720,6 @@
       },
       "createdAt": "2026-10-25T20:17:09.923Z"
     }
-  ]
+  ],
+  "webhookEvents": []
 }

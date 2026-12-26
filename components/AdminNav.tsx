@@ -10,7 +10,6 @@ import {
   FolderKanban,
   LogOut,
   Settings,
-  ShieldCheck,
   Building,
 } from 'lucide-react';
 
@@ -18,75 +17,69 @@ export default function AdminNav() {
   const pathname = usePathname();
 
   const links = [
-    { href: '/admin/venues', label: 'Venues Manager', icon: Building },
-    { href: '/admin/bookings', label: 'Booking Requests', icon: FolderKanban },
-    { href: '/admin/bookings/new', label: 'New Offline Booking', icon: FilePlus2 },
-    { href: '/admin/maintenance', label: 'Calendar & Maintenance', icon: CalendarDays },
-    { href: '/admin/payments', label: 'Payments & Refunds', icon: CreditCard },
+    { href: '/admin/venues', label: 'Venues', icon: Building },
+    { href: '/admin/bookings', label: 'Bookings', icon: FolderKanban },
+    { href: '/admin/bookings/new', label: 'Offline Booking', icon: FilePlus2 },
+    { href: '/admin/maintenance', label: 'Maintenance', icon: CalendarDays },
+    { href: '/admin/payments', label: 'Payments', icon: CreditCard },
     { href: '/admin/settings', label: 'Settings', icon: Settings },
   ];
 
   return (
-    <header className="bg-neutral-900 border-b border-neutral-800 text-white sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          <div className="flex items-center space-x-3">
-            <div className="bg-white p-1 rounded-lg shadow-xs">
-              <img
-                src="/logo.webp"
-                alt="Venuo logo"
-                className="w-6 h-6 object-contain"
-              />
-            </div>
-            <div>
-              <span className="font-bold text-sm tracking-wide block uppercase text-amber-400">
-                Venuo Admin Portal
-              </span>
-              <span className="text-xs text-neutral-400">Community Hall Management</span>
-            </div>
-          </div>
+    <header className="bg-ink text-[#F5F5F7] sticky top-0 z-60 h-14">
+      <div className="venuo-container h-full flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <img
+            src="/logo.webp"
+            alt="Venuo logo"
+            width={26}
+            height={26}
+            className="w-6 h-6 rounded-md object-contain bg-white"
+          />
+          <span className="font-semibold text-[14px] tracking-tight text-[#F5F5F7]">
+            Venuo Admin
+          </span>
+        </div>
 
-          <nav className="hidden lg:flex space-x-1">
-            {links.map((link) => {
-              const Icon = link.icon;
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-amber-500 text-neutral-950 font-semibold'
-                      : 'text-neutral-300 hover:text-white hover:bg-neutral-800'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center space-x-3">
-            <Link
-              href="/"
-              target="_blank"
-              className="text-xs text-neutral-400 hover:text-neutral-200 flex items-center space-x-1"
-            >
-              <Building className="w-3.5 h-3.5" />
-              <span>Public View</span>
-            </Link>
-
-            <form action={logoutAdminAction}>
-              <button
-                type="submit"
-                className="inline-flex items-center space-x-1 text-xs bg-neutral-800 hover:bg-red-900/40 text-neutral-300 hover:text-red-300 px-3 py-1.5 rounded-md border border-neutral-700 transition-colors"
+        <nav className="hidden lg:flex items-center gap-1" aria-label="Admin navigation">
+          {links.map((link) => {
+            const Icon = link.icon;
+            const isActive = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`flex items-center gap-1.5 px-3 h-8 rounded-full text-[12px] font-medium pressable transition-colors ${
+                  isActive
+                    ? 'bg-[#3FA58A] text-[#1D1D1F] font-semibold'
+                    : 'text-[#C7C7CC] hover:text-white hover:bg-white/10'
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Logout</span>
-              </button>
-            </form>
-          </div>
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <Link
+            href="/"
+            target="_blank"
+            className="text-[12px] text-[#C7C7CC] hover:text-white transition-colors"
+          >
+            Public view
+          </Link>
+
+          <form action={logoutAdminAction}>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 text-[12px] bg-white/10 hover:bg-[#C4153B] text-[#F5F5F7] px-3 h-8 rounded-full pressable transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Logout</span>
+            </button>
+          </form>
         </div>
       </div>
     </header>

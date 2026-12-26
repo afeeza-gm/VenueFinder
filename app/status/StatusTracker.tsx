@@ -3,28 +3,42 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  Search,
   Calendar,
   Clock,
-  User,
   CreditCard,
-  AlertTriangle,
   CheckCircle2,
   XCircle,
   Timer,
   ArrowRight,
-  FileText,
   AlertCircle,
-  ShieldCheck,
-  Building2,
   MapPin,
 } from 'lucide-react';
 import { Booking } from '@/types';
 import { lookupBookingAction, cancelBookingApplicantAction } from '@/app/actions/booking';
+import SlotBar, { SlotBarState } from '@/components/SlotBar';
 
 interface StatusTrackerProps {
   initialReference?: string;
   initialPhone?: string;
+}
+
+function deriveBookingSlots(booking: Booking): {
+  morning: SlotBarState;
+  evening: SlotBarState;
+  fullDay: SlotBarState;
+} {
+  const s: SlotBarState =
+    booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
+      ? 'BOOKED'
+      : booking.status === 'APPROVED_AWAITING_PAYMENT' || booking.status === 'PENDING'
+      ? 'HELD'
+      : 'FREE';
+  const label = (booking.slot?.label || '').toLowerCase();
+  if (label.includes('full')) return { morning: s, evening: s, fullDay: s };
+  if (label.includes('evening') || label.includes('reception')) {
+    return { morning: 'FREE', evening: s, fullDay: s };
+  }
+  return { morning: s, evening: 'FREE', fullDay: s };
 }
 
 export default function StatusTracker({ initialReference, initialPhone }: StatusTrackerProps) {
@@ -60,7 +74,7 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
 
   useEffect(() => {
     if (initialReference && initialPhone) {
-      handleLookup();
+      void handleLookup();
     }
   }, [initialReference, initialPhone]);
 
@@ -77,7 +91,7 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
 
     if (res.success) {
       setCancelResult(res.refundEligibility);
-      handleLookup();
+      void handleLookup();
     } else {
       alert(`Cancellation failed: ${res.error}`);
     }
@@ -86,354 +100,307 @@ export default function StatusTracker({ initialReference, initialPhone }: Status
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'PENDING':
-        return 'bg-amber-50 text-amber-800 border-amber-200';
+        return 'bg-mist text-ink';
       case 'APPROVED_AWAITING_PAYMENT':
-        return 'bg-[#F4E9E3] text-[#B9684D] border-[#E3C8BC]';
+        return 'slot-held-pattern text-ink';
       case 'CONFIRMED':
-        return 'bg-[#EEF0E8] text-[#4E523E] border-[#CFD4C2]';
+      case 'COMPLETED':
+        return 'bg-areca text-white';
       case 'REJECTED':
       case 'EXPIRED':
       case 'CANCELLED':
-        return 'bg-red-50 text-red-800 border-red-200';
-      case 'COMPLETED':
-        return 'bg-[#F8F6F1] text-[#252522] border-[#D6CEC0]';
+        return 'bg-[#C4153B]/10 text-red';
       default:
-        return 'bg-[#F8F6F1] text-[#89877F] border-[#E8E1D6]';
+        return 'bg-mist text-grey';
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 py-8 px-4 sm:px-6">
-      {/* Search Header / Lookup Box */}
-      <div className="bg-white rounded-3xl border border-[#E8E1D6] p-6 sm:p-8 airbnb-card-shadow space-y-4">
-        <div>
-          <h2 className="text-xl font-bold text-[#252522]">Track Reservation Status</h2>
-          <p className="text-xs text-[#89877F] mt-0.5">
-            Enter your booking reference code and registered mobile number to check approval progress.
-          </p>
+    <div className="space-y-8">
+      <form
+        onSubmit={handleLookup}
+        className="rounded-[24px] bg-mist p-6 sm:p-8 space-y-5"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="block">
+            <span className="block text-[13px] font-medium text-ink mb-1.5">
+              Booking reference
+            </span>
+            <input
+              type="text"
+              placeholder="DK-20261028-101"
+              value={reference}
+              onChange={(e) => setReference(e.target.value.toUpperCase())}
+              className="venuo-input bg-white num uppercase font-medium"
+            />
+          </label>
+
+          <label className="block">
+            <span className="block text-[13px] font-medium text-ink mb-1.5">
+              Registered contact phone
+            </span>
+            <input
+              type="tel"
+              placeholder="10-digit mobile number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="venuo-input bg-white num"
+            />
+          </label>
         </div>
 
-        <form onSubmit={handleLookup} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#252522] mb-1.5">
-                Booking Reference
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. CHMS-20261028-101"
-                value={reference}
-                onChange={(e) => setReference(e.target.value.toUpperCase())}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#D6CEC0] text-xs font-mono uppercase focus:border-[#252522] bg-white font-semibold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#252522] mb-1.5">
-                Registered Contact Phone
-              </label>
-              <input
-                type="tel"
-                placeholder="10-digit mobile number"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-[#D6CEC0] text-xs font-medium focus:border-[#252522] bg-white"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="inline-flex items-center space-x-2 bg-[#B9684D] hover:bg-[#A1573F] active:scale-95 text-white text-xs font-semibold px-6 py-2.5 rounded-full transition-all shadow-xs disabled:opacity-50"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>{isLoading ? 'Searching...' : 'Find Reservation'}</span>
-            </button>
-          </div>
-        </form>
+        <div className="flex justify-end">
+          <button type="submit" disabled={isLoading} className="btn-primary px-8">
+            {isLoading ? 'Searching…' : 'Find reservation'}
+          </button>
+        </div>
 
         {errorMessage && (
-          <div className="p-3.5 bg-[#F4E9E3] border border-[#E3C8BC] text-[#B9684D] text-xs rounded-xl flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div
+            className="p-4 rounded-[12px] bg-white text-red text-[14px] flex items-center gap-2.5"
+            role="alert"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
         )}
-      </div>
+      </form>
 
-      {/* Booking Details Card & Status Timeline */}
-      {booking && (
-        <div className="bg-white rounded-3xl border border-[#E8E1D6] p-6 sm:p-10 airbnb-card-shadow space-y-8 animate-in fade-in duration-300">
-          {/* Header */}
-          <div className="flex flex-wrap justify-between items-start gap-4 border-b border-[#E8E1D6] pb-6">
+      {isLoading && (
+        <div className="rounded-[24px] bg-mist p-8 space-y-4">
+          <div className="h-7 w-48 venuo-skeleton" />
+          <div className="h-10 w-full venuo-skeleton" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="h-20 venuo-skeleton" />
+            <div className="h-20 venuo-skeleton" />
+            <div className="h-20 venuo-skeleton" />
+            <div className="h-20 venuo-skeleton" />
+          </div>
+        </div>
+      )}
+
+      {!isLoading && booking && (
+        <div className="rounded-[24px] bg-mist p-6 sm:p-8 space-y-8">
+          <div className="flex flex-wrap justify-between items-start gap-4 pb-6 border-b border-rule-strong/60">
             <div className="space-y-1">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-[#89877F]">
-                Official Booking Reference
-              </span>
-              <h3 className="text-2xl font-mono font-bold text-[#252522]">
+              <p className="text-[12px] text-grey">Booking reference</p>
+              <h2 className="text-[26px] font-semibold text-ink num">
                 {booking.reference}
-              </h3>
+              </h2>
               {booking.hall && (
-                <div className="text-xs font-medium text-[#252522] flex items-center space-x-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#B9684D]" />
-                  <span>{booking.hall.name} &middot; {booking.hall.location}</span>
-                </div>
+                <p className="text-[14px] text-grey flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-areca" aria-hidden="true" />
+                  <span>{booking.hall.name} · {booking.hall.location}</span>
+                </p>
               )}
             </div>
 
-            <div>
-              <span
-                className={`text-xs font-semibold px-3.5 py-1.5 rounded-full border inline-block ${getStatusBadge(
-                  booking.status
-                )}`}
-              >
-                {booking.status.replace(/_/g, ' ')}
-              </span>
-            </div>
-          </div>
-
-          {/* Stepper Timeline */}
-          <div className="space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#89877F] block">
-              Reservation Progress
+            <span
+              className={`text-[13px] font-semibold px-3.5 py-1.5 rounded-full ${getStatusBadge(
+                booking.status
+              )}`}
+            >
+              {booking.status.replace(/_/g, ' ')}
             </span>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              {/* Step 1: Requested */}
-              <div className="p-4 rounded-2xl border bg-[#EEF0E8]/75 border-[#CFD4C2] space-y-0.5">
-                <div className="flex items-center space-x-2 text-[#4E523E] font-bold text-xs">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>1. Request Submitted</span>
-                </div>
-                <div className="text-[11px] text-[#89877F]">Received by committee</div>
-              </div>
+          </div>
 
-              {/* Step 2: Admin Approval */}
+          <SlotBar explicit={deriveBookingSlots(booking)} size="default" />
+
+          {/* Progress timeline */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-[13px]">
+            <div className="p-4 rounded-[16px] bg-white space-y-1">
+              <div className="flex items-center gap-2 font-semibold text-areca">
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                <span>1. Requested</span>
+              </div>
+              <p className="text-grey">Received by hall officer</p>
+            </div>
+
+            <div className="p-4 rounded-[16px] bg-white space-y-1">
               <div
-                className={`p-4 rounded-2xl border space-y-0.5 ${
-                  booking.status === 'PENDING'
-                    ? 'bg-[#F8F6F1] border-[#D6CEC0] text-[#89877F]'
-                    : booking.status === 'REJECTED'
-                    ? 'bg-[#F4E9E3] border-[#E3C8BC] text-[#B9684D]'
-                    : 'bg-[#EEF0E8]/75 border-[#CFD4C2] text-[#4E523E]'
+                className={`flex items-center gap-2 font-semibold ${
+                  booking.status === 'REJECTED'
+                    ? 'text-red'
+                    : booking.status !== 'PENDING'
+                    ? 'text-areca'
+                    : 'text-grey'
                 }`}
               >
-                <div className="flex items-center space-x-2 font-bold text-xs">
-                  {booking.status === 'REJECTED' ? (
-                    <XCircle className="w-4 h-4 text-[#B9684D]" />
-                  ) : booking.status !== 'PENDING' ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <Clock className="w-4 h-4 text-[#89877F]" />
-                  )}
-                  <span>2. Committee Review</span>
-                </div>
-                <div className="text-[11px] text-[#89877F]">
-                  {booking.status === 'PENDING'
-                    ? 'Under verification'
-                    : booking.status === 'REJECTED'
-                    ? 'Request declined'
-                    : 'Approved & Held'}
-                </div>
+                {booking.status === 'REJECTED' ? (
+                  <XCircle className="w-4 h-4" aria-hidden="true" />
+                ) : booking.status !== 'PENDING' ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Clock className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>2. Officer review</span>
               </div>
+              <p className="text-grey">
+                {booking.status === 'PENDING'
+                  ? 'Under verification'
+                  : booking.status === 'REJECTED'
+                  ? 'Request declined'
+                  : 'Approved & held'}
+              </p>
+            </div>
 
-              {/* Step 3: Advance Payment */}
+            <div className="p-4 rounded-[16px] bg-white space-y-1">
               <div
-                className={`p-4 rounded-2xl border space-y-0.5 ${
+                className={`flex items-center gap-2 font-semibold ${
                   booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
-                    ? 'bg-[#EEF0E8]/75 border-[#CFD4C2] text-[#4E523E]'
-                    : booking.status === 'APPROVED_AWAITING_PAYMENT'
-                    ? 'bg-[#F4E9E3] border-[#E3C8BC] text-[#B9684D] ring-1 ring-[#B9684D]'
-                    : 'bg-[#F8F6F1] border-[#D6CEC0] text-[#89877F]'
+                    ? 'text-areca'
+                    : 'text-ink'
                 }`}
               >
-                <div className="flex items-center space-x-2 font-bold text-xs">
-                  {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <CreditCard className="w-4 h-4" />
-                  )}
-                  <span>3. Advance Payment</span>
-                </div>
-                <div className="text-[11px] text-[#89877F]">
-                  {booking.status === 'PENDING'
-                    ? 'Awaiting payment'
-                    : booking.status === 'APPROVED_AWAITING_PAYMENT'
-                    ? 'Hold window open'
-                    : booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
-                    ? `₹${((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} paid`
-                    : 'Not completed'}
-                </div>
+                {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <CreditCard className="w-4 h-4 text-grey" aria-hidden="true" />
+                )}
+                <span>3. Advance</span>
               </div>
+              <p className="text-grey num">
+                {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
+                  ? `₹${((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} paid`
+                  : booking.status === 'APPROVED_AWAITING_PAYMENT'
+                  ? 'Hold window open'
+                  : 'Not yet paid'}
+              </p>
+            </div>
 
-              {/* Step 4: Confirmed */}
+            <div className="p-4 rounded-[16px] bg-white space-y-1">
               <div
-                className={`p-4 rounded-2xl border space-y-0.5 ${
-                  booking.status === 'COMPLETED' || booking.status === 'CONFIRMED'
-                    ? 'bg-[#EEF0E8]/75 border-[#CFD4C2] text-[#4E523E]'
-                    : 'bg-[#F8F6F1] border-[#D6CEC0] text-[#89877F]'
+                className={`flex items-center gap-2 font-semibold ${
+                  booking.status === 'CONFIRMED' || booking.status === 'COMPLETED'
+                    ? 'text-areca'
+                    : 'text-grey'
                 }`}
               >
-                <div className="flex items-center space-x-2 font-bold text-xs">
-                  {booking.status === 'COMPLETED' || booking.status === 'CONFIRMED' ? (
-                    <CheckCircle2 className="w-4 h-4" />
-                  ) : (
-                    <Calendar className="w-4 h-4" />
-                  )}
-                  <span>4. Locked Booking</span>
-                </div>
-                <div className="text-[11px] text-[#89877F]">
-                  {booking.status === 'CONFIRMED'
-                    ? 'Confirmed'
-                    : booking.status === 'COMPLETED'
-                    ? 'Event completed'
-                    : 'Pending payment'}
-                </div>
+                {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>4. Locked</span>
               </div>
+              <p className="text-grey">
+                {booking.status === 'CONFIRMED'
+                  ? 'Confirmed'
+                  : booking.status === 'COMPLETED'
+                  ? 'Completed'
+                  : 'Pending payment'}
+              </p>
             </div>
           </div>
 
-          {/* Action Callout if Pending or Approved - Awaiting Payment */}
           {(booking.status === 'APPROVED_AWAITING_PAYMENT' || booking.status === 'PENDING') && (
-            <div className="bg-[#F4E9E3] border border-[#E3C8BC] rounded-3xl p-6 sm:p-7 space-y-4">
-              <div className="flex items-start space-x-3.5">
-                <div className="w-10 h-10 rounded-full bg-[#B9684D] text-white flex items-center justify-center shrink-0">
-                  <Timer className="w-5 h-5" />
-                </div>
+            <div className="rounded-[20px] bg-white p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <Timer className="w-5 h-5 text-ink shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
-                  <h4 className="text-base font-bold text-[#252522]">
+                  <h3 className="text-[17px] font-semibold text-ink">
                     {booking.status === 'APPROVED_AWAITING_PAYMENT'
-                      ? 'Your Booking Request is Approved!'
-                      : 'Complete Advance Payment to Confirm Your Slot'}
-                  </h4>
-                  <p className="text-xs text-[#3f3f3a] leading-relaxed">
-                    {booking.status === 'APPROVED_AWAITING_PAYMENT' ? (
-                      <>
-                        Your selected slot has been locked for you. Please complete the advance payment of{' '}
-                        <strong>₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}</strong>{' '}
-                        to finalize your reservation before the 48-hour hold window expires.
-                      </>
-                    ) : (
-                      <>
-                        Pay the advance amount of{' '}
-                        <strong>₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}</strong>{' '}
-                        online via Razorpay to lock your slot and confirm your reservation immediately.
-                      </>
+                      ? 'Approved — complete advance to confirm'
+                      : 'Pay advance to lock your slot immediately'}
+                  </h3>
+                  <p className="text-[14px] text-grey">
+                    Advance due:{' '}
+                    <span className="font-semibold text-ink num">
+                      ₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')}
+                    </span>
+                    {booking.holdExpiresAt && (
+                      <span className="num">
+                        {' '}
+                        · Hold expires{' '}
+                        {new Date(booking.holdExpiresAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
                     )}
                   </p>
-                  {booking.holdExpiresAt && (
-                    <div className="text-xs font-semibold text-[#B9684D] pt-1">
-                      Hold Closes At:{' '}
-                      {new Date(booking.holdExpiresAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </div>
-                  )}
                 </div>
               </div>
-
-              <div className="pt-2">
-                <Link
-                  href={`/pay/${booking.reference}`}
-                  className="inline-flex items-center space-x-2 bg-[#B9684D] hover:bg-[#A1573F] text-white font-semibold text-xs px-6 py-3 rounded-full transition-all shadow-xs"
-                >
-                  <CreditCard className="w-4 h-4" />
-                  <span>
-                    Pay ₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} via Razorpay
-                  </span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Link>
-              </div>
+              <Link href={`/pay/${booking.reference}`} className="btn-primary">
+                <CreditCard className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  Pay ₹{((booking.advanceAmountPaise || 0) / 100).toLocaleString('en-IN')} via Razorpay
+                </span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
           )}
 
-          {/* Booking Summary Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 bg-[#F8F6F1] rounded-2xl p-6 border border-[#E8E1D6] text-xs">
+          {/* Summary grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 rounded-[20px] bg-white p-6 text-[14px]">
             <div>
-              <span className="text-[#89877F] block">Venue</span>
-              <span className="font-bold text-[#252522] text-sm">
-                {booking.hall?.name || booking.hallId}
-              </span>
-              {booking.hall?.location && (
-                <span className="text-[11px] text-[#B9684D] block">{booking.hall.location}</span>
-              )}
+              <span className="text-grey block text-[12px]">Venue</span>
+              <span className="font-semibold text-ink">{booking.hall?.name || booking.hallId}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Event Date</span>
-              <span className="font-bold text-[#252522] text-sm">{booking.eventDate}</span>
+              <span className="text-grey block text-[12px]">Event date</span>
+              <span className="font-semibold text-ink num">{booking.eventDate}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Time Slot</span>
-              <span className="font-bold text-[#252522] text-sm">
-                {booking.slot?.label || booking.slotId}
-              </span>
+              <span className="text-grey block text-[12px]">Time slot</span>
+              <span className="font-semibold text-ink">{booking.slot?.label || booking.slotId}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Event Purpose</span>
-              <span className="font-bold text-[#252522] text-sm">{booking.eventType}</span>
+              <span className="text-grey block text-[12px]">Applicant</span>
+              <span className="font-semibold text-ink">{booking.applicantName}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Applicant Name</span>
-              <span className="font-bold text-[#252522] text-sm">{booking.applicantName}</span>
+              <span className="text-grey block text-[12px]">Phone</span>
+              <span className="font-semibold text-ink num">{booking.applicantPhone}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Contact Phone</span>
-              <span className="font-bold text-[#252522] text-sm">{booking.applicantPhone}</span>
+              <span className="text-grey block text-[12px]">Guests</span>
+              <span className="font-semibold text-ink num">{booking.guestCount}</span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Expected Guests</span>
-              <span className="font-bold text-[#252522] text-sm">{booking.guestCount} Persons</span>
-            </div>
-
-            <div>
-              <span className="text-[#89877F] block">Total Tariff</span>
-              <span className="font-bold text-[#252522] text-sm">
-                &#8377;{(booking.totalAmountPaise / 100).toLocaleString('en-IN')}
+              <span className="text-grey block text-[12px]">Total tariff</span>
+              <span className="font-semibold text-ink num">
+                ₹{(booking.totalAmountPaise / 100).toLocaleString('en-IN')}
               </span>
             </div>
-
             <div>
-              <span className="text-[#89877F] block">Advance Required</span>
-              <span className="font-bold text-[#B9684D] text-sm">
-                &#8377;{(booking.advanceAmountPaise / 100).toLocaleString('en-IN')}
+              <span className="text-grey block text-[12px]">Advance required</span>
+              <span className="font-semibold text-ink num">
+                ₹{(booking.advanceAmountPaise / 100).toLocaleString('en-IN')}
               </span>
+            </div>
+            <div>
+              <span className="text-grey block text-[12px]">Event type</span>
+              <span className="font-semibold text-ink">{booking.eventType}</span>
             </div>
           </div>
 
-          {/* Cancellation Option */}
           {!['CANCELLED', 'REJECTED', 'EXPIRED', 'COMPLETED'].includes(booking.status) && (
-            <div className="border-t border-[#E8E1D6] pt-6 flex justify-between items-center text-xs">
-              <span className="text-[#89877F]">
-                Need to cancel this reservation? Municipal refund rules apply.
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-rule-strong/60">
+              <p className="text-[13px] text-grey">
+                Need to cancel? Hall refund rules apply automatically.
+              </p>
               <button
                 type="button"
                 disabled={cancelling}
                 onClick={handleCancelBooking}
-                className="text-xs text-red-600 hover:text-red-700 font-semibold px-4 py-2 rounded-full border border-red-200 hover:bg-red-50 transition-colors disabled:opacity-50"
+                className="min-h-[40px] px-5 rounded-full text-[13px] font-medium text-red bg-[#C4153B]/10 hover:bg-[#C4153B]/15 pressable transition-colors cursor-pointer disabled:opacity-50"
               >
-                {cancelling ? 'Cancelling...' : 'Cancel Booking'}
+                {cancelling ? 'Cancelling…' : 'Cancel booking'}
               </button>
             </div>
           )}
 
           {cancelResult && (
-            <div className="bg-[#F4E9E3] border border-[#E3C8BC] p-4 rounded-2xl text-xs text-[#252522]">
-              <div className="font-bold text-[#B9684D]">Booking Cancelled</div>
-              <p className="mt-1">{cancelResult.policyNote}</p>
+            <div className="p-5 rounded-[16px] bg-white text-[14px] space-y-1">
+              <p className="font-semibold text-red">Booking cancelled</p>
+              <p className="text-grey">{cancelResult.policyNote}</p>
               {cancelResult.eligibleRefundPaise > 0 && (
-                <p className="font-semibold mt-1">
-                  Refund due: ₹{(cancelResult.eligibleRefundPaise / 100).toLocaleString('en-IN')}.
+                <p className="font-semibold text-ink num">
+                  Eligible refund: ₹{(cancelResult.eligibleRefundPaise / 100).toLocaleString('en-IN')}
                 </p>
               )}
             </div>

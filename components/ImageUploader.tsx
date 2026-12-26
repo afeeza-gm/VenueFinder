@@ -103,23 +103,23 @@ export default function ImageUploader({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <label className="block font-semibold text-neutral-800 text-xs">
+          <label className="block font-semibold text-[#1D1D1F] text-xs">
             {label}
           </label>
           {helpText && (
-            <p className="text-[11px] text-neutral-500 mt-0.5">{helpText}</p>
+            <p className="text-[11px] text-[#6E6E73] mt-0.5">{helpText}</p>
           )}
         </div>
 
         {/* Toggle between Direct Upload & Manual URL */}
-        <div className="flex items-center bg-neutral-100 p-0.5 rounded-lg text-[11px] font-medium">
+        <div className="flex items-center bg-[#F5F5F7] p-0.5 rounded-lg text-[11px] font-medium">
           <button
             type="button"
             onClick={() => setMode('upload')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               mode === 'upload'
-                ? 'bg-white text-neutral-900 shadow-xs font-semibold'
-                : 'text-neutral-500 hover:text-neutral-800'
+                ? 'bg-white text-[#1D1D1F] shadow-xs font-semibold'
+                : 'text-[#6E6E73] hover:text-[#1D1D1F]'
             }`}
           >
             Cloudinary Upload
@@ -129,8 +129,8 @@ export default function ImageUploader({
             onClick={() => setMode('url')}
             className={`px-2.5 py-1 rounded-md transition-colors ${
               mode === 'url'
-                ? 'bg-white text-neutral-900 shadow-xs font-semibold'
-                : 'text-neutral-500 hover:text-neutral-800'
+                ? 'bg-white text-[#1D1D1F] shadow-xs font-semibold'
+                : 'text-[#6E6E73] hover:text-[#1D1D1F]'
             }`}
           >
             Direct URL
@@ -144,10 +144,10 @@ export default function ImageUploader({
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           onClick={() => !isUploading && fileInputRef.current?.click()}
-          className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer ${
+          className={`relative border-2 border-dashed rounded-2xl p-6 text-center transition-colors cursor-pointer ${
             isUploading
-              ? 'border-[#B9684D] bg-[#F4E9E3]/60 cursor-wait'
-              : 'border-[#D6CEC0] hover:border-[#B9684D] bg-[#F8F6F1]/80 hover:bg-[#F4E9E3]/30'
+              ? 'border-[#0E5341] bg-[#F5F5F7]/60 cursor-wait'
+              : 'border-[#D2D2D7] hover:border-[#0E5341] bg-[#F5F5F7]/80 hover:bg-[#F5F5F7]/30'
           }`}
         >
           <input
@@ -162,26 +162,26 @@ export default function ImageUploader({
           <div className="flex flex-col items-center justify-center space-y-2">
             {isUploading ? (
               <>
-                <Loader2 className="w-8 h-8 text-[#B9684D] animate-spin" />
-                <div className="text-xs font-semibold text-neutral-800">
+                <Loader2 className="w-8 h-8 text-[#0E5341] animate-spin" />
+                <div className="text-xs font-semibold text-[#1D1D1F]">
                   Uploading to Cloudinary CDN...
                 </div>
-                <div className="text-[11px] text-neutral-500">
+                <div className="text-[11px] text-[#6E6E73]">
                   Optimizing resolution and responsive delivery
                 </div>
               </>
             ) : (
               <>
-                <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-[#E8E1D6] flex items-center justify-center text-[#B9684D]">
+                <div className="w-12 h-12 rounded-full bg-white shadow-xs border border-[#E5E5EA] flex items-center justify-center text-[#0E5341]">
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="font-semibold text-xs text-[#B9684D] hover:underline">
+                  <span className="font-semibold text-xs text-[#0E5341] hover:underline">
                     Click to select photo
                   </span>{' '}
-                  <span className="text-neutral-500 text-xs">or drag and drop</span>
+                  <span className="text-[#6E6E73] text-xs">or drag and drop</span>
                 </div>
-                <div className="text-[10px] text-neutral-400">
+                <div className="text-[10px] text-[#6E6E73]">
                   PNG, JPG, or WEBP up to 10MB • Auto-stored in Cloudinary
                 </div>
               </>
@@ -196,16 +196,16 @@ export default function ImageUploader({
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="https://images.unsplash.com/... or https://res.cloudinary.com/..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#D6CEC0] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#B9684D] bg-white"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-[#D2D2D7] text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#0E5341] bg-white"
             />
-            <Link2 className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
+            <Link2 className="w-4 h-4 text-[#6E6E73] absolute left-3 top-3" />
           </div>
         </div>
       )}
 
       {/* Success Notification */}
       {successMsg && (
-        <div className="flex items-center space-x-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+        <div className="flex items-center space-x-2 text-xs text-[#0E5341] bg-[#E7F0ED] border border-[#B9D1C9] px-3 py-2 rounded-xl">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -213,7 +213,7 @@ export default function ImageUploader({
 
       {/* Error Notification */}
       {error && (
-        <div className="flex items-center space-x-2 text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">
+        <div className="flex items-center space-x-2 text-xs text-[#C4153B] bg-[#C4153B]/10 border border-[#C4153B]/30 px-3 py-2 rounded-xl">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -221,7 +221,7 @@ export default function ImageUploader({
 
       {/* Current Image Preview */}
       {value && (
-        <div className="relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-900 group">
+        <div className="relative rounded-2xl overflow-hidden border border-[#E5E5EA] bg-[#1D1D1F] group">
           <div className="aspect-video sm:aspect-21/9 w-full relative">
             <img
               src={value}
@@ -229,14 +229,14 @@ export default function ImageUploader({
               className="w-full h-full object-cover"
               onError={() => setError('Could not load image from this URL. Please verify the link or upload a new photo.')}
             />
-            <div className="absolute inset-0 bg-[#252522]/35 pointer-events-none" />
+            <div className="absolute inset-0 bg-[#1D1D1F]/35 pointer-events-none" />
           </div>
 
           {/* Badges & Actions Overlay */}
           <div className="absolute top-3 left-3 flex items-center space-x-2">
             {isCloudinary ? (
               <span className="inline-flex items-center space-x-1 bg-black/70 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full border border-white/20">
-                <Sparkles className="w-3 h-3 text-[#B9684D]" />
+                <Sparkles className="w-3 h-3 text-[#0E5341]" />
                 <span>Cloudinary CDN</span>
               </span>
             ) : (

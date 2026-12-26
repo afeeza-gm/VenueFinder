@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import { loginAdminAction } from '@/app/actions/admin';
 
 export default function AdminLoginPage() {
@@ -29,76 +29,69 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-200 p-8 sm:p-10 shadow-sm space-y-6">
+    <div className="min-h-[82dvh] flex items-center justify-center px-4 py-12 bg-mist">
+      <div className="max-w-md w-full bg-white rounded-[24px] p-8 sm:p-10 space-y-6">
         <div className="text-center space-y-2">
           <img
             src="/logo.webp"
             alt="Venuo logo"
-            className="w-14 h-14 rounded-2xl object-contain mx-auto bg-white border border-neutral-200 p-1.5 shadow-xs"
+            width={48}
+            height={48}
+            className="w-12 h-12 rounded-xl object-contain mx-auto"
           />
-          <h2 className="text-2xl font-extrabold text-neutral-900 tracking-tight">
-            Venuo Administrator Sign In
-          </h2>
-          <p className="text-xs text-neutral-500">
-            Authorized management committee and hall supervisors only.
+          <h1 className="text-[24px] font-semibold text-ink tracking-tight">
+            Admin sign in
+          </h1>
+          <p className="text-[14px] text-grey">
+            Authorized hall officers and administrators only.
           </p>
         </div>
 
         {error && (
-          <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 bg-[#C4153B]/10 text-red text-[13px] rounded-[12px] flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
-              Admin Email Address
-            </label>
+          <label className="block">
+            <span className="block text-[13px] font-medium text-ink mb-1.5">Email</span>
             <div className="relative">
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                className="venuo-input pl-10"
               />
-              <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-grey absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             </div>
-          </div>
+          </label>
 
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
-              Password
-            </label>
+          <label className="block">
+            <span className="block text-[13px] font-medium text-ink mb-1.5">Password</span>
             <div className="relative">
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                className="venuo-input pl-10"
               />
-              <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-grey absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             </div>
-          </div>
+          </label>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center space-x-2 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs py-3 px-4 rounded-xl transition-colors shadow-xs disabled:opacity-50"
-          >
-            <span>{loading ? 'Authenticating...' : 'Sign In to Portal'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+          <button type="submit" disabled={loading} className="btn-primary w-full">
+            <span>{loading ? 'Signing in…' : 'Sign in'}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </form>
 
-        <div className="bg-neutral-50 p-3.5 rounded-xl border border-neutral-200 text-center text-[11px] text-neutral-500 space-y-1">
-          <div className="font-semibold text-neutral-700">Prototype Demo Credentials:</div>
-          <div>Email: <code className="font-mono text-neutral-800">admin@communityhall.gov.in</code></div>
-          <div>Password: <code className="font-mono text-neutral-800">admin123</code></div>
+        <div className="bg-mist p-4 rounded-[14px] text-center text-[12px] text-grey space-y-0.5">
+          <p className="font-medium text-ink">Demo credentials</p>
+          <p>admin@communityhall.gov.in · admin123</p>
         </div>
       </div>
     </div>
