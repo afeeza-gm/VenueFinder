@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Search, Menu, X } from 'lucide-react';
 import { useSearchState } from './BookingSearchContext';
+import NavLinkIndicator from './NavLinkIndicator';
 
 const NAV_LINKS = [
   { href: '/#venues-section', match: '/', label: 'Explore Venues' },
@@ -145,6 +146,7 @@ export default function Navbar() {
                     }`}
                   >
                     {link.label}
+                    <NavLinkIndicator />
                   </Link>
                 );
               })}
@@ -155,6 +157,7 @@ export default function Navbar() {
               className="hidden sm:inline-flex items-center h-8 px-3 rounded-full text-[13px] font-medium text-areca hover:bg-accent-soft whitespace-nowrap pressable transition-colors ml-1"
             >
               Admin Portal
+              <NavLinkIndicator />
             </Link>
 
             {/* Mobile menu trigger */}

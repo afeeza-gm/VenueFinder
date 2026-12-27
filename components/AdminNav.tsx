@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { logoutAdminAction } from '@/app/actions/admin';
+import NavLinkIndicator from './NavLinkIndicator';
 import {
   CalendarDays,
   CreditCard,
@@ -57,6 +58,7 @@ export default function AdminNav() {
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{link.label}</span>
+                <NavLinkIndicator variant={isActive ? 'dark' : 'light'} />
               </Link>
             );
           })}

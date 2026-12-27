@@ -1537,6 +1537,7 @@ export const dbService = {
     toDate?: string;
     startDate?: string;
     endDate?: string;
+    preloadedHalls?: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
   }): Promise<Array<Booking & { hall?: Hall; slot?: TimeSlot }>> {
     const isDb = await checkDbConnection();
     const fromDate = filters?.fromDate || filters?.startDate;
@@ -1580,7 +1581,7 @@ export const dbService = {
           ORDER BY b.created_at DESC
         `;
 
-        const [bookings, allPayments] = await Promise.all([
+        const [bookings, allPayments, halls] = await Promise.all([
           query<any>(sql, params),
           query<any>(
             `SELECT id, booking_id AS bookingId, razorpay_order_id AS razorpayOrderId,
@@ -1588,9 +1589,9 @@ export const dbService = {
                     currency, status, method, paid_at AS paidAt, created_at AS createdAt
              FROM vf_payments ORDER BY created_at DESC`
           ),
+          filters?.preloadedHalls ? Promise.resolve(filters.preloadedHalls) : this.getHalls(),
         ]);
-        const halls = await this.getHalls();
-        const slots = await this.getTimeSlots();
+        const slots = halls.flatMap((h) => h.timeSlots);
 
         return bookings.map((b) => ({
           ...b,

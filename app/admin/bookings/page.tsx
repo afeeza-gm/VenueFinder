@@ -9,10 +9,8 @@ export default async function AdminBookingsPage() {
     redirect('/admin/login');
   }
 
-  const [bookings, venues] = await Promise.all([
-    dbService.getBookings(),
-    dbService.getHalls(),
-  ]);
+  const venues = await dbService.getHalls();
+  const bookings = await dbService.getBookings({ preloadedHalls: venues });
 
   return <AdminBookingsView initialBookings={bookings} venues={venues} />;
 }
