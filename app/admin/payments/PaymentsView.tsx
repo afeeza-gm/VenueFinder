@@ -51,22 +51,26 @@ export default function PaymentsView({
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
-  // Real-time KPI Calculations (exact accounting: Net = Gross Paid - Exact Processed Refunds)
-  const totalPaidPaise = payments
-    .filter((p) => p.status === 'PAID' || p.status === 'REFUNDED')
-    .reduce((sum, p) => sum + p.amountPaise, 0);
+  // Real-time KPI Calculations (exact integer-paise accounting: Net = Gross Paid - Processed Refunds)
+  const paidOrRefundedPayments = payments.filter((p) => p.status === 'PAID' || p.status === 'REFUNDED');
+  const totalPaidPaise = paidOrRefundedPayments.reduce((sum, p) => sum + p.amountPaise, 0);
 
-  const totalRefundedPaise =
-    refunds.length > 0
-      ? refunds
-          .filter((r) => r.status === 'PROCESSED')
-          .reduce((sum, r) => sum + r.amountPaise, 0)
-      : payments
-          .filter((p) => p.status === 'REFUNDED')
-          .reduce((sum, p) => sum + p.amountPaise, 0);
+  const refundsByPaymentId = new Map<string, number>();
+  for (const r of refunds) {
+    if (r.status === 'PROCESSED' && r.paymentId) {
+      refundsByPaymentId.set(r.paymentId, (refundsByPaymentId.get(r.paymentId) || 0) + r.amountPaise);
+    }
+  }
+  const totalRefundedPaise = paidOrRefundedPayments.reduce((sum, p) => {
+    const recordedRefund = refundsByPaymentId.get(p.id);
+    if (recordedRefund !== undefined) {
+      return sum + Math.min(p.amountPaise, recordedRefund);
+    }
+    return sum + (p.status === 'REFUNDED' ? p.amountPaise : 0);
+  }, 0);
 
   const netRevenuePaise = Math.max(0, totalPaidPaise - totalRefundedPaise);
-  const completedCount = payments.filter((p) => p.status === 'PAID' || p.status === 'REFUNDED').length;
+  const completedCount = paidOrRefundedPayments.length;
 
   const openRefundModal = (payment: Payment) => {
     setRefundTarget(payment);

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { dbService } from '@/lib/db/store';
 import BookingForm from './BookingForm';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Book a Community Hall Online',
   description:
@@ -21,7 +23,7 @@ export default async function BookPage({
     typeof resolvedSearchParams?.venueId === 'string' &&
     venues.some((v) => v.id === resolvedSearchParams.venueId)
       ? resolvedSearchParams.venueId
-      : venues[0]?.id || 'hall-1';
+      : venues[0]?.id || '';
 
   const preselectedDate =
     typeof resolvedSearchParams?.date === 'string' ? resolvedSearchParams.date : undefined;
