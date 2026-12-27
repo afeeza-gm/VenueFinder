@@ -44,6 +44,7 @@ export default function AvailabilityView({
   );
   const [dayDetails, setDayDetails] = useState<any>(initialDayAvailability || null);
   const [loadingDate, setLoadingDate] = useState(false);
+  const [loadingMonth, setLoadingMonth] = useState(false);
 
   const distinctLocations = Array.from(new Set(venues.map((v) => v.location)));
   const filteredVenues =
@@ -57,6 +58,7 @@ export default function AvailabilityView({
   const handleVenueChange = async (venueId: string) => {
     setSelectedVenueId(venueId);
     setLoadingDate(true);
+    setLoadingMonth(true);
     try {
       const [monthRes, dateRes] = await Promise.all([
         fetch(`/api/availability/month?year=${currentYear}&month=${currentMonth}&venueId=${venueId}`),
@@ -68,6 +70,7 @@ export default function AvailabilityView({
       console.error(err);
     } finally {
       setLoadingDate(false);
+      setLoadingMonth(false);
     }
   };
 
@@ -85,11 +88,14 @@ export default function AvailabilityView({
   };
 
   const loadMonth = async (y: number, m: number) => {
+    setLoadingMonth(true);
     try {
       const res = await fetch(`/api/availability/month?year=${y}&month=${m}&venueId=${selectedVenueId}`);
       if (res.ok) setCalendarData(await res.json());
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoadingMonth(false);
     }
   };
 
@@ -253,7 +259,14 @@ export default function AvailabilityView({
             </div>
 
             <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-              {calendarData.map((item) => {
+              {loadingMonth
+                ? Array.from({ length: calendarData.length || 30 }).map((_, idx) => (
+                    <div
+                      key={`cal-skel-${idx}`}
+                      className="venuo-skeleton min-h-[56px] sm:min-h-[68px] rounded-[14px]"
+                    />
+                  ))
+                : calendarData.map((item) => {
                 const isSelected = selectedDate === item.date;
                 return (
                   <button

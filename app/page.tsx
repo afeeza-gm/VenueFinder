@@ -46,10 +46,10 @@ const REGION_DEFS = [
 ];
 
 export default async function HomePage() {
-  const [venues, locations] = await Promise.all([
-    dbService.getHalls(),
-    dbService.getLocations(),
-  ]);
+  const venues = await dbService.getHalls();
+  const locations = Array.from(
+    new Set(venues.map((v) => v.location).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
 
   const heroVenue =
     venues.find((v) => v.imageUrl?.includes('shoolin')) ||
