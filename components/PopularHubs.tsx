@@ -12,6 +12,7 @@ import {
   useVelocity,
 } from 'motion/react';
 import { useSearchState } from './BookingSearchContext';
+import { isOptimizableImageUrl } from '@/lib/venue-utils';
 
 interface HubEntry {
   name: string;
@@ -122,6 +123,7 @@ export default function PopularHubs({ hubs }: PopularHubsProps) {
                   {hubs.map((hub, idx) => {
                     if (!hub.imageUrl) return null;
                     const isCurrent = idx === hoveredIdx;
+                    const optimizeHubImg = isOptimizableImageUrl(hub.imageUrl);
                     return (
                       <motion.div
                         key={hub.name}
@@ -138,6 +140,8 @@ export default function PopularHubs({ hubs }: PopularHubsProps) {
                           src={hub.imageUrl}
                           alt=""
                           fill
+                          unoptimized={!optimizeHubImg}
+                          referrerPolicy={optimizeHubImg ? undefined : 'no-referrer'}
                           sizes="300px"
                           priority={idx < 4}
                           className="object-cover"
@@ -169,6 +173,7 @@ export default function PopularHubs({ hubs }: PopularHubsProps) {
             {hubs.map((hub, idx) => {
               const isAnyHovered = hoveredIdx !== null;
               const isHovered = hoveredIdx === idx;
+              const optimizeHubImg = isOptimizableImageUrl(hub.imageUrl);
               return (
                 <li key={hub.name}>
                   <button
@@ -187,6 +192,8 @@ export default function PopularHubs({ hubs }: PopularHubsProps) {
                             src={hub.imageUrl}
                             alt={hub.venueName || hub.name}
                             fill
+                            unoptimized={!optimizeHubImg}
+                            referrerPolicy={optimizeHubImg ? undefined : 'no-referrer'}
                             sizes="56px"
                             className="object-cover"
                           />

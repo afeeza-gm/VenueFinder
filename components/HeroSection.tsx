@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'motion/react';
 import { Hall, Facility, TimeSlot } from '@/types';
-import { formatImageUrl, formatShortLocality } from '@/lib/venue-utils';
+import { formatImageUrl, formatShortLocality, isOptimizableImageUrl } from '@/lib/venue-utils';
 import SlotBar from './SlotBar';
 import { useSearchState } from './BookingSearchContext';
 
@@ -196,6 +196,7 @@ export default function HeroSection({
   }, []);
 
   const heroPhoto = formatImageUrl(heroVenue?.imageUrl);
+  const optimizeHeroPhoto = isOptimizableImageUrl(heroPhoto);
   const heroAvailability = heroVenue ? availabilityByVenue[heroVenue.id] : null;
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -266,6 +267,8 @@ export default function HeroSection({
                 }
                 fill
                 preload
+                unoptimized={!optimizeHeroPhoto}
+                referrerPolicy={optimizeHeroPhoto ? undefined : 'no-referrer'}
                 sizes="(max-width: 768px) 100vw, 1200px"
                 className="object-cover object-[50%_40%]"
               />

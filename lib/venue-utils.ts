@@ -113,6 +113,12 @@ export function getVenueZone(venue: {
   };
 }
 
+export const OPTIMIZABLE_IMAGE_HOSTS = [
+  'images.unsplash.com',
+  'res.cloudinary.com',
+  'upload.wikimedia.org',
+] as const;
+
 export function formatImageUrl(url?: string): string {
   if (!url) {
     return '/assets/images/mangalore_maravoor_shoolin_palace.jpg';
@@ -121,6 +127,22 @@ export function formatImageUrl(url?: string): string {
     return url;
   }
   return `/${url}`;
+}
+
+export function isOptimizableImageUrl(src?: string): boolean {
+  if (!src) return false;
+  if (src.startsWith('/') && !src.startsWith('//')) return true;
+  try {
+    const parsed = new URL(src);
+    return (
+      parsed.protocol === 'https:' &&
+      OPTIMIZABLE_IMAGE_HOSTS.includes(
+        parsed.hostname as (typeof OPTIMIZABLE_IMAGE_HOSTS)[number]
+      )
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function formatShortLocality(location: string): string {

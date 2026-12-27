@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { dbService } from '@/lib/db/store';
-import { getVenueZone, formatImageUrl, formatShortLocality } from '@/lib/venue-utils';
+import { getVenueZone, formatImageUrl, formatShortLocality, isOptimizableImageUrl } from '@/lib/venue-utils';
 import { calculateBookingBreakdown } from '@/lib/pricing';
 import {
   MapPin,
@@ -83,6 +83,7 @@ export default async function VenueDetailPage({
   });
 
   const heroImg = formatImageUrl(venue.imageUrl);
+  const optimizeHeroImg = isOptimizableImageUrl(heroImg);
 
   const siteUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://venuo.in').replace(/\/$/, '');
   const maxPrice = venue.timeSlots.length
@@ -166,6 +167,8 @@ export default async function VenueDetailPage({
             alt={venue.name}
             fill
             preload
+            unoptimized={!optimizeHeroImg}
+            referrerPolicy={optimizeHeroImg ? undefined : 'no-referrer'}
             sizes="(max-width: 1200px) 100vw, 1200px"
             className="object-cover"
           />

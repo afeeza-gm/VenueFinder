@@ -18,7 +18,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Hall, Facility, TimeSlot } from '@/types';
-import { getVenueZone, formatImageUrl, formatShortLocality, extractLocalityChip } from '@/lib/venue-utils';
+import { getVenueZone, formatImageUrl, formatShortLocality, extractLocalityChip, isOptimizableImageUrl } from '@/lib/venue-utils';
 import SlotBar from './SlotBar';
 import { useSearchState } from './BookingSearchContext';
 
@@ -188,6 +188,8 @@ export default function VenuesExplorer({ venues }: VenuesExplorerProps) {
     (date ? 1 : 0);
 
   const todayStr = new Date().toISOString().split('T')[0];
+  const modalImgSrc = modalVenue ? formatImageUrl(modalVenue.imageUrl) : '';
+  const optimizeModalImg = isOptimizableImageUrl(modalImgSrc);
 
   const openQuickDetails = (
     venue: Hall & { facilities: Facility[]; timeSlots: TimeSlot[] },
@@ -469,6 +471,7 @@ export default function VenuesExplorer({ venues }: VenuesExplorerProps) {
               const isFeatured = index === 0 && filteredVenues.length > 1;
               const zone = getVenueZone(venue);
               const imgSrc = formatImageUrl(venue.imageUrl);
+              const optimizeImg = isOptimizableImageUrl(imgSrc);
               const isFav = !!favorites[venue.id];
               const minPrice = venue.timeSlots.length
                 ? Math.min(...venue.timeSlots.map((s) => s.basePricePaise))
@@ -503,6 +506,8 @@ export default function VenuesExplorer({ venues }: VenuesExplorerProps) {
                         src={imgSrc}
                         alt={venue.name}
                         fill
+                        unoptimized={!optimizeImg}
+                        referrerPolicy={optimizeImg ? undefined : 'no-referrer'}
                         sizes={
                           isFeatured
                             ? '(max-width: 1024px) 100vw, 700px'
@@ -840,9 +845,11 @@ export default function VenuesExplorer({ venues }: VenuesExplorerProps) {
 
               <div className="relative aspect-[16/9] w-full rounded-[20px] overflow-hidden bg-mist">
                 <Image
-                  src={formatImageUrl(modalVenue.imageUrl)}
+                  src={modalImgSrc}
                   alt={modalVenue.name}
                   fill
+                  unoptimized={!optimizeModalImg}
+                  referrerPolicy={optimizeModalImg ? undefined : 'no-referrer'}
                   sizes="(max-width: 768px) 100vw, 640px"
                   className="object-cover"
                 />
