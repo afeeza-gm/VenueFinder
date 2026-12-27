@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { TimeSlot, Hall, Facility, Booking } from '@/types';
 import { calculateBookingBreakdown } from '@/lib/pricing';
+import { formatImageUrl } from '@/lib/venue-utils';
 import { executeRazorpayPayment, RazorpayCancelledError } from '@/lib/razorpay-client';
 
 interface BookingFormProps {
@@ -909,14 +910,9 @@ export default function BookingForm({
             {/* Venue Brief Header */}
             <div className="flex items-center space-x-3.5 pb-4 border-b border-[#E5E5EA]">
               <img
-                src={
-                  currentVenue.imageUrl
-                    ? (currentVenue.imageUrl.startsWith('http') || currentVenue.imageUrl.startsWith('/')
-                        ? currentVenue.imageUrl
-                        : `/${currentVenue.imageUrl}`)
-                    : 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=300&auto=format&fit=crop'
-                }
+                src={formatImageUrl(currentVenue.imageUrl)}
                 alt={currentVenue.name}
+                referrerPolicy="no-referrer"
                 className="w-20 h-16 rounded-xl object-cover"
               />
               <div className="space-y-0.5">

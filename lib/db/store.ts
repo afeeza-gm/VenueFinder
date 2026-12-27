@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { getPool, query, execute, initSchema } from './mysql';
+import { getPool, query, execute, initSchema, isDatabaseConfigured } from './mysql';
 import {
   INITIAL_HALLS,
   INITIAL_TIME_SLOTS,
@@ -187,168 +187,66 @@ if (!globalMemory.__chms_memory || !globalMemory.__chms_memory.halls) {
 }
 const mem = globalMemory.__chms_memory;
 
-let isDbReachable: boolean | null = null;
 let dbAutoSeeded = false;
 let dbInitPromise: Promise<void> | null = null;
+let lastHoldReleaseAt = 0;
 
 function normalizeCommission(val: unknown, fallback = DEFAULT_COMMISSION_PERCENTAGE): number {
   return clampPercentage(val, fallback);
 }
 
 async function checkDbConnection(): Promise<boolean> {
-  try {
-    const pool = getPool();
-    const conn = await pool.getConnection();
-    await conn.ping();
-    conn.release();
-    isDbReachable = true;
+  const configured = isDatabaseConfigured();
 
-    if (!dbAutoSeeded) {
-      if (!dbInitPromise) {
-        dbInitPromise = (async () => {
-          await initSchema();
-          await autoSeedMysqlIfEmpty();
-          dbAutoSeeded = true;
-        })().finally(() => {
-          dbInitPromise = null;
-        });
-      }
-      await dbInitPromise;
+  if (dbAutoSeeded) {
+    return true;
+  }
+
+  try {
+    if (!dbInitPromise) {
+      dbInitPromise = (async () => {
+        const pool = getPool();
+        const conn = await pool.getConnection();
+        await conn.ping();
+        conn.release();
+        await initSchema();
+        await autoSeedMysqlIfEmpty();
+        dbAutoSeeded = true;
+      })().finally(() => {
+        dbInitPromise = null;
+      });
     }
+    await dbInitPromise;
     return true;
   } catch (err: any) {
-    isDbReachable = false;
+    console.error('[MySQL] Database connection/initialization failed:', err?.code || err?.message || err);
+    if (configured) {
+      throw new Error(
+        `Database connection failed (${err?.code || 'ERROR'}): ${err?.message || 'Unable to connect to MySQL'}`
+      );
+    }
     return false;
   }
 }
 
 async function autoSeedMysqlIfEmpty() {
   try {
-    const rows = await query<{ count: number }>('SELECT COUNT(*) AS count FROM vf_halls');
-    const hallCount = rows[0]?.count || 0;
+    // Ensure default policy settings exist (never overwrite admin-configured values)
+    for (const s of INITIAL_SETTINGS) {
+      await execute(
+        `INSERT IGNORE INTO vf_settings (\`key\`, value) VALUES (?, ?)`,
+        [s.key, s.value]
+      );
+    }
 
-    if (hallCount === 0) {
-      console.log('[MySQL] Database tables are empty. Auto-seeding initial records...');
-
-      // Seed Admins
+    // Ensure admins table is populated so the Admin Portal is accessible on a fresh database
+    const adminRows = await query<{ count: number }>('SELECT COUNT(*) AS count FROM vf_admins');
+    if ((adminRows[0]?.count || 0) === 0) {
       for (const a of INITIAL_ADMINS) {
         await execute(
           `INSERT IGNORE INTO vf_admins (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)`,
           [a.id, a.name, a.email, a.passwordHash, a.role]
         );
-      }
-
-      // Seed Settings
-      for (const s of INITIAL_SETTINGS) {
-        await execute(
-          `INSERT IGNORE INTO vf_settings (\`key\`, value) VALUES (?, ?)`,
-          [s.key, s.value]
-        );
-      }
-
-      // Seed Halls
-      for (const h of INITIAL_HALLS) {
-        await execute(
-          `INSERT IGNORE INTO vf_halls (id, name, location, address, capacity, description, rules, contact_phone, contact_email, image_url, commission_percentage, advance_percentage, cleaning_deposit_paise)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            h.id,
-            h.name,
-            h.location,
-            h.address,
-            h.capacity,
-            h.description,
-            h.rules,
-            h.contactPhone,
-            h.contactEmail,
-            h.imageUrl || null,
-            normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
-            clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
-            normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
-          ]
-        );
-      }
-
-      // Seed TimeSlots
-      for (const ts of INITIAL_TIME_SLOTS) {
-        await execute(
-          `INSERT IGNORE INTO vf_time_slots (id, hall_id, label, start_time, end_time, base_price_paise)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          [ts.id, ts.hallId, ts.label, ts.startTime, ts.endTime, ts.basePricePaise]
-        );
-      }
-
-      // Seed Facilities
-      for (const f of INITIAL_FACILITIES) {
-        await execute(
-          `INSERT IGNORE INTO vf_facilities (id, hall_id, name, description)
-           VALUES (?, ?, ?, ?)`,
-          [f.id, f.hallId, f.name, f.description || null]
-        );
-      }
-
-      // Seed Sample Bookings
-      for (const b of INITIAL_SAMPLE_BOOKINGS) {
-        await execute(
-          `INSERT IGNORE INTO vf_bookings (
-            id, reference, hall_id, slot_id, event_date, applicant_name, applicant_phone, applicant_email,
-            organisation, event_type, guest_count, notes, status, hold_expires_at, total_amount_paise,
-            advance_amount_paise, active_slot_key, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            b.id,
-            b.reference,
-            b.hallId,
-            b.slotId,
-            b.eventDate,
-            b.applicantName,
-            b.applicantPhone,
-            b.applicantEmail,
-            b.organisation || null,
-            b.eventType,
-            b.guestCount,
-            b.notes || null,
-            b.status,
-            b.holdExpiresAt ? new Date(b.holdExpiresAt) : null,
-            b.totalAmountPaise,
-            b.advanceAmountPaise,
-            b.activeSlotKey || null,
-            new Date(b.createdAt),
-            new Date(b.updatedAt),
-          ]
-        );
-      }
-
-      // Seed Maintenance
-      for (const m of INITIAL_MAINTENANCE) {
-        await execute(
-          `INSERT IGNORE INTO vf_maintenance (id, hall_id, slot_id, start_date, end_date, description, status, created_by, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            m.id,
-            m.hallId,
-            m.slotId || null,
-            m.startDate,
-            m.endDate,
-            m.description,
-            m.status,
-            m.createdBy || 'District Reservation Officer',
-            new Date(m.createdAt),
-          ]
-        );
-      }
-
-      console.log('[MySQL] Auto-seed complete!');
-    } else {
-      // Ensure admins table is populated even if halls already existed
-      const adminRows = await query<{ count: number }>('SELECT COUNT(*) AS count FROM vf_admins');
-      if ((adminRows[0]?.count || 0) === 0) {
-        for (const a of INITIAL_ADMINS) {
-          await execute(
-            `INSERT IGNORE INTO vf_admins (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)`,
-            [a.id, a.name, a.email, a.passwordHash, a.role]
-          );
-        }
       }
     }
 
@@ -360,7 +258,8 @@ async function autoSeedMysqlIfEmpty() {
       );
     }
   } catch (seedErr) {
-    console.error('[MySQL] Auto-seed encountered an issue:', seedErr);
+    console.error('[MySQL] Initial schema bootstrap encountered an issue:', seedErr);
+    throw seedErr;
   }
 }
 
@@ -388,7 +287,10 @@ function formatDateString(val: any): string {
 function formatIsoString(val: any): string | null {
   if (!val) return null;
   if (typeof val === 'string') {
-    return val.includes('T') ? val : new Date(val).toISOString();
+    if (val.includes('T')) return val;
+    const normalized = val.replace(' ', 'T');
+    const parsed = new Date(normalized.endsWith('Z') ? normalized : `${normalized}Z`);
+    return Number.isNaN(parsed.getTime()) ? val : parsed.toISOString();
   }
   if (val instanceof Date) {
     return val.toISOString();
@@ -443,32 +345,36 @@ export const dbService = {
 
         const halls = await query<any>(sql, params);
 
-        if (halls.length > 0) {
-          const hallIds = halls.map((h) => h.id);
-          const placeholders = hallIds.map(() => '?').join(',');
+        if (halls.length === 0) {
+          return [];
+        }
 
-          const allFacilities = await query<any>(
+        const hallIds = halls.map((h) => h.id);
+        const placeholders = hallIds.map(() => '?').join(',');
+
+        const [allFacilities, allSlots] = await Promise.all([
+          query<any>(
             `SELECT id, hall_id AS hallId, name, description FROM vf_facilities WHERE hall_id IN (${placeholders})`,
             hallIds
-          );
-
-          const allSlots = await query<any>(
+          ),
+          query<any>(
             `SELECT id, hall_id AS hallId, label, start_time AS startTime, end_time AS endTime, base_price_paise AS basePricePaise
              FROM vf_time_slots WHERE hall_id IN (${placeholders}) ORDER BY start_time ASC`,
             hallIds
-          );
+          ),
+        ]);
 
-          return halls.map((h) => ({
-            ...h,
-            commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
-            advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
-            cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
-            facilities: allFacilities.filter((f) => f.hallId === h.id),
-            timeSlots: allSlots.filter((s) => s.hallId === h.id),
-          }));
-        }
+        return halls.map((h) => ({
+          ...h,
+          commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+          advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+          cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
+          facilities: allFacilities.filter((f) => f.hallId === h.id),
+          timeSlots: allSlots.filter((s) => s.hallId === h.id),
+        }));
       } catch (err) {
-        console.error('[MySQL] getHalls error, falling back to local memory:', err);
+        console.error('[MySQL] getHalls error:', err);
+        throw err;
       }
     }
 
@@ -515,11 +421,10 @@ export const dbService = {
         const rows = await query<{ location: string }>(
           `SELECT DISTINCT location FROM vf_halls WHERE location IS NOT NULL AND location != '' ORDER BY location ASC`
         );
-        if (rows.length > 0) {
-          return rows.map((r) => r.location);
-        }
+        return rows.map((r) => r.location);
       } catch (err) {
         console.error('[MySQL] getLocations error:', err);
+        throw err;
       }
     }
     const locs = new Set(mem.halls.map((h) => h.location));
@@ -553,28 +458,32 @@ export const dbService = {
         }
 
         const halls = await query<any>(sql, params);
-        if (halls.length > 0) {
-          const h = halls[0];
-          const facilities = await query<any>(
+        if (halls.length === 0) {
+          return null;
+        }
+        const h = halls[0];
+        const [facilities, timeSlots] = await Promise.all([
+          query<any>(
             `SELECT id, hall_id AS hallId, name, description FROM vf_facilities WHERE hall_id = ?`,
             [h.id]
-          );
-          const timeSlots = await query<any>(
+          ),
+          query<any>(
             `SELECT id, hall_id AS hallId, label, start_time AS startTime, end_time AS endTime, base_price_paise AS basePricePaise
              FROM vf_time_slots WHERE hall_id = ? ORDER BY start_time ASC`,
             [h.id]
-          );
-          return {
-            ...h,
-            commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
-            advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
-            cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
-            facilities,
-            timeSlots,
-          };
-        }
+          ),
+        ]);
+        return {
+          ...h,
+          commissionPercentage: normalizeCommission(h.commissionPercentage, DEFAULT_COMMISSION_PERCENTAGE),
+          advancePercentage: clampPercentage(h.advancePercentage, DEFAULT_ADVANCE_PERCENTAGE),
+          cleaningDepositPaise: normalizePaise(h.cleaningDepositPaise, DEFAULT_CLEANING_DEPOSIT_PAISE),
+          facilities,
+          timeSlots,
+        };
       } catch (err) {
         console.error('[MySQL] getHall error:', err);
+        throw err;
       }
     }
 
@@ -707,7 +616,8 @@ export const dbService = {
           timeSlots: createdSlots,
         };
       } catch (err) {
-        console.error('[MySQL] createHall error, fallback to mem:', err);
+        console.error('[MySQL] createHall error:', err);
+        throw err;
       }
     }
 
@@ -875,6 +785,7 @@ export const dbService = {
         return updated;
       } catch (err) {
         console.error('[MySQL] updateHall error:', err);
+        throw err;
       }
     }
 
@@ -971,6 +882,7 @@ export const dbService = {
         return { success: true };
       } catch (err: any) {
         console.error('[MySQL] deleteHall error:', err);
+        throw err;
       }
     }
 
@@ -1018,6 +930,7 @@ export const dbService = {
         if (slots.length > 0) return slots;
       } catch (err) {
         console.error('[MySQL] getTimeSlots error:', err);
+        throw err;
       }
     }
     if (!hallId) return mem.timeSlots;
@@ -1034,23 +947,23 @@ export const dbService = {
 
     if (isDb) {
       try {
-        const slots = await query<TimeSlot>(
-          `SELECT id, hall_id AS hallId, label, start_time AS startTime, end_time AS endTime, base_price_paise AS basePricePaise
-           FROM vf_time_slots WHERE hall_id = ? ORDER BY start_time ASC`,
-          [effectiveHallId]
-        );
-
-        const bookings = await query<{ slotId: string; status: string }>(
-          `SELECT slot_id AS slotId, status FROM vf_bookings
-           WHERE hall_id = ? AND event_date = ? AND status IN ('APPROVED_AWAITING_PAYMENT', 'CONFIRMED')`,
-          [effectiveHallId, dateStr]
-        );
-
-        const maintenance = await query<{ slotId: string | null; status: string }>(
-          `SELECT slot_id AS slotId, status FROM vf_maintenance
-           WHERE hall_id = ? AND start_date <= ? AND end_date >= ? AND status IN ('SCHEDULED', 'IN_PROGRESS')`,
-          [effectiveHallId, dateStr, dateStr]
-        );
+        const [slots, bookings, maintenance] = await Promise.all([
+          query<TimeSlot>(
+            `SELECT id, hall_id AS hallId, label, start_time AS startTime, end_time AS endTime, base_price_paise AS basePricePaise
+             FROM vf_time_slots WHERE hall_id = ? ORDER BY start_time ASC`,
+            [effectiveHallId]
+          ),
+          query<{ slotId: string; status: string }>(
+            `SELECT slot_id AS slotId, status FROM vf_bookings
+             WHERE hall_id = ? AND event_date = ? AND status IN ('APPROVED_AWAITING_PAYMENT', 'CONFIRMED')`,
+            [effectiveHallId, dateStr]
+          ),
+          query<{ slotId: string | null; status: string }>(
+            `SELECT slot_id AS slotId, status FROM vf_maintenance
+             WHERE hall_id = ? AND start_date <= ? AND end_date >= ? AND status IN ('SCHEDULED', 'IN_PROGRESS')`,
+            [effectiveHallId, dateStr, dateStr]
+          ),
+        ]);
 
         const slotStatus = slots.map((s) => {
           const booked = bookings.find((b) => b.slotId === s.id);
@@ -1076,7 +989,7 @@ export const dbService = {
         let overallStatus = 'AVAILABLE';
         if (maintenance.some((m) => !m.slotId)) {
           overallStatus = 'MAINTENANCE';
-        } else if (!hasAvailable) {
+        } else if (slotStatus.length > 0 && !hasAvailable) {
           overallStatus = 'BOOKED';
         } else if (hasBooked) {
           overallStatus = 'PARTIAL';
@@ -1090,6 +1003,7 @@ export const dbService = {
         };
       } catch (err) {
         console.error('[MySQL] getAvailability error:', err);
+        throw err;
       }
     }
 
@@ -1147,7 +1061,7 @@ export const dbService = {
     };
   },
 
-  // Monthly calendar
+  // Monthly calendar (batched: 3 parallel queries for the entire month instead of 31 sequential lookups)
   async getMonthlyCalendar(
     year: number,
     month: number,
@@ -1159,26 +1073,129 @@ export const dbService = {
       status: 'AVAILABLE' | 'MAINTENANCE' | 'BOOKED' | 'PARTIAL';
     }>
   > {
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const days: Array<{
-      date: string;
-      day: number;
-      status: 'AVAILABLE' | 'MAINTENANCE' | 'BOOKED' | 'PARTIAL';
-    }> = [];
+    await this.autoReleaseExpiredHolds();
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const avail = await this.getAvailability(dateStr, hallId);
-      days.push({
-        date: dateStr,
-        day,
-        status: (['AVAILABLE', 'MAINTENANCE', 'BOOKED', 'PARTIAL'].includes(avail.status)
-          ? avail.status
-          : 'AVAILABLE') as 'AVAILABLE' | 'MAINTENANCE' | 'BOOKED' | 'PARTIAL',
-      });
+    const isDb = await checkDbConnection();
+    const effectiveHallId = hallId || (mem.halls[0]?.id ?? '');
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const mm = String(month).padStart(2, '0');
+    const monthStart = `${year}-${mm}-01`;
+    const monthEnd = `${year}-${mm}-${String(daysInMonth).padStart(2, '0')}`;
+
+    const computeDays = (
+      slots: Array<{ id: string }>,
+      bookings: Array<{ slotId: string; eventDate: string; status: string }>,
+      maintenance: Array<{ slotId: string | null; startDate: string; endDate: string; status: string }>
+    ) => {
+      const bookingsByDate = new Map<string, Set<string>>();
+      for (const b of bookings) {
+        const dKey = formatDateString(b.eventDate);
+        let set = bookingsByDate.get(dKey);
+        if (!set) {
+          set = new Set<string>();
+          bookingsByDate.set(dKey, set);
+        }
+        set.add(b.slotId);
+      }
+
+      const normalizedMaint = maintenance.map((m) => ({
+        slotId: m.slotId,
+        startDate: formatDateString(m.startDate),
+        endDate: formatDateString(m.endDate),
+      }));
+
+      const days: Array<{
+        date: string;
+        day: number;
+        status: 'AVAILABLE' | 'MAINTENANCE' | 'BOOKED' | 'PARTIAL';
+      }> = [];
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${mm}-${String(day).padStart(2, '0')}`;
+        const dayBookings = bookingsByDate.get(dateStr);
+        const dayMaint = normalizedMaint.filter((m) => m.startDate <= dateStr && m.endDate >= dateStr);
+
+        let overallStatus: 'AVAILABLE' | 'MAINTENANCE' | 'BOOKED' | 'PARTIAL' = 'AVAILABLE';
+        if (dayMaint.some((m) => !m.slotId)) {
+          overallStatus = 'MAINTENANCE';
+        } else if (slots.length > 0) {
+          let availableCount = 0;
+          let unavailableCount = 0;
+          for (const s of slots) {
+            const isMaint = dayMaint.some((m) => m.slotId === s.id);
+            const isBooked = dayBookings?.has(s.id) ?? false;
+            if (isMaint || isBooked) unavailableCount++;
+            else availableCount++;
+          }
+          if (availableCount === 0) overallStatus = 'BOOKED';
+          else if (unavailableCount > 0) overallStatus = 'PARTIAL';
+        }
+
+        days.push({ date: dateStr, day, status: overallStatus });
+      }
+
+      return days;
+    };
+
+    if (isDb) {
+      if (!effectiveHallId) {
+        return computeDays([], [], []);
+      }
+      try {
+        const [slots, bookings, maintenance] = await Promise.all([
+          query<{ id: string }>(
+            `SELECT id FROM vf_time_slots WHERE hall_id = ?`,
+            [effectiveHallId]
+          ),
+          query<{ slotId: string; eventDate: string; status: string }>(
+            `SELECT slot_id AS slotId, event_date AS eventDate, status
+             FROM vf_bookings
+             WHERE hall_id = ? AND event_date >= ? AND event_date <= ?
+               AND status IN ('APPROVED_AWAITING_PAYMENT', 'CONFIRMED')`,
+            [effectiveHallId, monthStart, monthEnd]
+          ),
+          query<{ slotId: string | null; startDate: string; endDate: string; status: string }>(
+            `SELECT slot_id AS slotId, start_date AS startDate, end_date AS endDate, status
+             FROM vf_maintenance
+             WHERE hall_id = ? AND start_date <= ? AND end_date >= ?
+               AND status IN ('SCHEDULED', 'IN_PROGRESS')`,
+            [effectiveHallId, monthEnd, monthStart]
+          ),
+        ]);
+
+        return computeDays(slots, bookings, maintenance);
+      } catch (err) {
+        console.error('[MySQL] getMonthlyCalendar error:', err);
+        throw err;
+      }
     }
 
-    return days;
+    const slots = mem.timeSlots.filter((s) => s.hallId === effectiveHallId);
+    const bookings = mem.bookings
+      .filter(
+        (b) =>
+          b.hallId === effectiveHallId &&
+          b.eventDate >= monthStart &&
+          b.eventDate <= monthEnd &&
+          ['APPROVED_AWAITING_PAYMENT', 'CONFIRMED'].includes(b.status)
+      )
+      .map((b) => ({ slotId: b.slotId, eventDate: b.eventDate, status: b.status }));
+    const maintenance = mem.maintenance
+      .filter(
+        (m) =>
+          m.hallId === effectiveHallId &&
+          m.startDate <= monthEnd &&
+          m.endDate >= monthStart &&
+          ['SCHEDULED', 'IN_PROGRESS'].includes(m.status)
+      )
+      .map((m) => ({
+        slotId: m.slotId || null,
+        startDate: m.startDate,
+        endDate: m.endDate,
+        status: m.status,
+      }));
+
+    return computeDays(slots, bookings, maintenance);
   },
 
   // Create applicant booking request
@@ -1283,6 +1300,7 @@ export const dbService = {
         return { success: true, booking: createdBooking };
       } catch (err: any) {
         console.error('[MySQL] createBookingRequest error:', err);
+        throw err;
       }
     }
 
@@ -1376,6 +1394,7 @@ export const dbService = {
         }
       } catch (err) {
         console.error('[MySQL] getBookingByReference error:', err);
+        throw err;
       }
     }
 
@@ -1449,6 +1468,7 @@ export const dbService = {
         }
       } catch (err) {
         console.error('[MySQL] getBookingById error:', err);
+        throw err;
       }
     }
 
@@ -1498,6 +1518,7 @@ export const dbService = {
         if (created) return created;
       } catch (err) {
         console.error('[MySQL] ensureBookingExists error:', err);
+        throw err;
       }
     }
 
@@ -1589,6 +1610,7 @@ export const dbService = {
         }));
       } catch (err) {
         console.error('[MySQL] getBookings error:', err);
+        throw err;
       }
     }
 
@@ -1668,6 +1690,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] approveBooking error:', err);
+        throw err;
       }
     }
 
@@ -1737,6 +1760,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] rejectBooking error:', err);
+        throw err;
       }
     }
 
@@ -1890,6 +1914,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] createManualBooking error:', err);
+        throw err;
       }
     }
 
@@ -1972,6 +1997,7 @@ export const dbService = {
         );
       } catch (err) {
         console.error('[MySQL] recordOrderCreated error:', err);
+        throw err;
       }
     }
 
@@ -2018,6 +2044,7 @@ export const dbService = {
         }
       } catch (err) {
         console.error('[MySQL] getPaymentByOrderId error:', err);
+        throw err;
       }
     }
     return mem.payments.find((p) => p.razorpayOrderId === razorpayOrderId) || null;
@@ -2041,7 +2068,9 @@ export const dbService = {
         }
       } catch (err) {
         console.error('[MySQL] markPaymentFailed error:', err);
+        throw err;
       }
+      return;
     }
     if (data.razorpayOrderId) {
       const p = mem.payments.find((x) => x.razorpayOrderId === data.razorpayOrderId && x.status === 'CREATED');
@@ -2065,6 +2094,7 @@ export const dbService = {
         return rows.length > 0;
       } catch (err) {
         console.error('[MySQL] hasWebhookEventProcessed error:', err);
+        throw err;
       }
     }
     return mem.webhookEvents.some((e) => e.providerEventId === providerEventId);
@@ -2082,7 +2112,9 @@ export const dbService = {
         );
       } catch (err) {
         console.error('[MySQL] recordWebhookEvent error:', err);
+        throw err;
       }
+      return;
     }
     if (!mem.webhookEvents.some((e) => e.providerEventId === providerEventId)) {
       mem.webhookEvents.push({
@@ -2132,7 +2164,8 @@ export const dbService = {
           };
         }
 
-        if (b.status === 'APPROVED_AWAITING_PAYMENT' && b.hold_expires_at && new Date(b.hold_expires_at).getTime() < Date.now()) {
+        const holdIso = formatIsoString(b.hold_expires_at);
+        if (b.status === 'APPROVED_AWAITING_PAYMENT' && holdIso && new Date(holdIso).getTime() < Date.now()) {
           await this.autoReleaseExpiredHolds();
           return { success: false, error: 'Payment hold window has expired.' };
         }
@@ -2211,6 +2244,7 @@ export const dbService = {
         if (err?.code === 'ER_DUP_ENTRY') {
           return { success: false, error: 'Slot lock conflict detected with another booking.' };
         }
+        throw err;
       }
     }
 
@@ -2329,6 +2363,7 @@ export const dbService = {
         }));
       } catch (err) {
         console.error('[MySQL] getPayments error:', err);
+        throw err;
       }
     }
 
@@ -2355,6 +2390,7 @@ export const dbService = {
         }));
       } catch (err) {
         console.error('[MySQL] getRefunds error:', err);
+        throw err;
       }
     }
     return [...mem.refunds].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -2436,6 +2472,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] cancelBooking error:', err);
+        throw err;
       }
     }
 
@@ -2573,6 +2610,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] issueRefund error:', err);
+        throw err;
       }
     }
 
@@ -2747,6 +2785,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] updatePayment error:', err);
+        throw err;
       }
     }
 
@@ -2903,6 +2942,7 @@ export const dbService = {
         return { success: true, booking: updatedBooking || undefined, payment: newPayment };
       } catch (err: any) {
         console.error('[MySQL] recordBookingPayment error:', err);
+        throw err;
       }
     }
 
@@ -3052,6 +3092,7 @@ export const dbService = {
         return { success: true, booking: bk || undefined };
       } catch (err: any) {
         console.error('[MySQL] updateBooking error:', err);
+        throw err;
       }
     }
 
@@ -3135,6 +3176,7 @@ export const dbService = {
         }));
       } catch (err) {
         console.error('[MySQL] getMaintenance error:', err);
+        throw err;
       }
     }
 
@@ -3201,6 +3243,7 @@ export const dbService = {
         };
       } catch (err: any) {
         console.error('[MySQL] createMaintenance error:', err);
+        throw err;
       }
     }
 
@@ -3222,19 +3265,26 @@ export const dbService = {
     return { success: true, maintenance: newMaint, warnings: [] };
   },
 
-  // Auto release holds
+  // Auto release holds (throttled to avoid redundant writes during parallel calendar/card checks)
   async autoReleaseExpiredHolds(): Promise<number> {
     const isDb = await checkDbConnection();
+    const nowMs = Date.now();
+    if (nowMs - lastHoldReleaseAt < 10_000) {
+      return 0;
+    }
+    lastHoldReleaseAt = nowMs;
+
     if (isDb) {
       try {
         const res = await execute(
           `UPDATE vf_bookings
-           SET status = 'EXPIRED', active_slot_key = NULL, updated_at = NOW()
-           WHERE status = 'APPROVED_AWAITING_PAYMENT' AND hold_expires_at <= NOW()`
+           SET status = 'EXPIRED', active_slot_key = NULL, updated_at = UTC_TIMESTAMP()
+           WHERE status = 'APPROVED_AWAITING_PAYMENT' AND hold_expires_at <= UTC_TIMESTAMP()`
         );
         return res.affectedRows;
       } catch (err) {
         console.error('[MySQL] autoReleaseExpiredHolds error:', err);
+        throw err;
       }
     }
 
@@ -3281,6 +3331,7 @@ export const dbService = {
         }));
       } catch (err) {
         console.error('[MySQL] getAuditLogs error:', err);
+        throw err;
       }
     }
     return mem.auditLogs;
@@ -3294,15 +3345,14 @@ export const dbService = {
         const rows = await query<{ key: string; value: string }>(
           `SELECT \`key\`, value FROM vf_settings`
         );
-        if (rows.length > 0) {
-          return rows.map((r, idx) => ({
-            id: `s-${idx}`,
-            key: r.key,
-            value: r.value,
-          }));
-        }
+        return rows.map((r, idx) => ({
+          id: `s-${idx}`,
+          key: r.key,
+          value: r.value,
+        }));
       } catch (err) {
         console.error('[MySQL] getSettings error:', err);
+        throw err;
       }
     }
     return Array.from(mem.settings.entries()).map(([key, value], idx) => ({
@@ -3324,7 +3374,9 @@ export const dbService = {
         );
       } catch (err) {
         console.error('[MySQL] updateSetting error:', err);
+        throw err;
       }
+      return;
     }
     mem.settings.set(key, value);
     mem.save();
@@ -3343,20 +3395,22 @@ export const dbService = {
            LIMIT 1`,
           [email]
         );
-        if (rows.length > 0) {
-          const a = rows[0];
-          return {
-            id: a.id,
-            name: a.name,
-            email: a.email,
-            role: a.role,
-            passwordHash: a.passwordHash,
-            lastLoginAt: formatIsoString(a.lastLoginAt),
-            createdAt: formatIsoString(a.createdAt) || undefined,
-          };
+        if (rows.length === 0) {
+          return null;
         }
+        const a = rows[0];
+        return {
+          id: a.id,
+          name: a.name,
+          email: a.email,
+          role: a.role,
+          passwordHash: a.passwordHash,
+          lastLoginAt: formatIsoString(a.lastLoginAt),
+          createdAt: formatIsoString(a.createdAt) || undefined,
+        };
       } catch (err) {
         console.error('[MySQL] findAdminByEmail error:', err);
+        throw err;
       }
     }
     const admin = mem.admins.find((a) => a.email.toLowerCase() === email.toLowerCase().trim());

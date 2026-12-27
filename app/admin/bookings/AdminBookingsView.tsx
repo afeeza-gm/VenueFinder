@@ -83,7 +83,17 @@ export default function AdminBookingsView({ initialBookings, venues }: AdminBook
   const confirmedCount = bookings.filter((b) => b.status === 'CONFIRMED').length;
   const totalRevenuePaise = bookings
     .filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
-    .reduce((sum, b) => sum + (b.advanceAmountPaise || 0), 0);
+    .reduce((sum, b) => {
+      if (Array.isArray(b.payments) && b.payments.length > 0) {
+        return (
+          sum +
+          b.payments
+            .filter((p) => p.status === 'PAID')
+            .reduce((pSum, p) => pSum + (p.amountPaise || 0), 0)
+        );
+      }
+      return sum + (b.advanceAmountPaise || 0);
+    }, 0);
 
   const handleApprove = async (booking: Booking) => {
     const venueName = getVenueName(booking.hallId);

@@ -46,6 +46,10 @@ export function parseDatabaseConfig(): ParsedDbConfig {
 
 const globalForMysql = global as unknown as { mysqlPool?: mysql.Pool };
 
+export function isDatabaseConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL || process.env.MYSQL_HOST);
+}
+
 export function getPool(): mysql.Pool {
   if (!globalForMysql.mysqlPool) {
     const config = parseDatabaseConfig();
@@ -58,6 +62,10 @@ export function getPool(): mysql.Pool {
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
+      connectTimeout: 10000,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0,
+      timezone: 'Z',
       dateStrings: true,
     });
     (pool as unknown as NodeJS.EventEmitter).on('error', (err: Error) => {
@@ -87,23 +95,6 @@ export async function execute(sql: string, params: any[] = []): Promise<mysql.Re
 
 export async function initSchema(): Promise<void> {
   const config = parseDatabaseConfig();
-
-  // 1. Ensure database exists
-  try {
-    const rootConn = await mysql.createConnection({
-      host: config.host,
-      port: config.port,
-      user: config.user,
-      password: config.password,
-    });
-    await rootConn.query(
-      `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-    );
-    await rootConn.end();
-  } catch (err: any) {
-    console.warn('[MySQL] Could not ensure database exists via root connection:', err.message);
-  }
-
   const pool = getPool();
 
   // Migrate any existing un-prefixed tables to vf_* prefix

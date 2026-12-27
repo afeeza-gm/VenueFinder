@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Hall, Facility, TimeSlot } from '@/types';
 import { deleteVenueAction, updateVendorPricingAction } from '@/app/actions/admin';
+import { formatImageUrl } from '@/lib/venue-utils';
 
 interface AdminVenuesViewProps {
   initialVenues: Array<Hall & { facilities: Facility[]; timeSlots: TimeSlot[] }>;
@@ -262,11 +263,9 @@ export default function AdminVenuesView({ initialVenues }: AdminVenuesViewProps)
               <div>
                 <div className="relative h-44 w-full bg-[#F5F5F7]">
                   <img
-                    src={
-                      venue.imageUrl ||
-                      'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?q=80&w=1200&auto=format&fit=crop'
-                    }
+                    src={formatImageUrl(venue.imageUrl)}
                     alt={venue.name}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 left-3 bg-neutral-950/80 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-lg flex items-center space-x-1">

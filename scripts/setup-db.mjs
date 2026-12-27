@@ -68,20 +68,24 @@ async function main() {
   console.log(`Target: ${config.user}@${config.host}:${config.port}/${config.database}`);
 
   try {
-    // 1. Connect without DB to ensure database exists
-    const rootConn = await mysql.createConnection({
-      host: config.host,
-      port: config.port,
-      user: config.user,
-      password: config.password,
-    });
+    // 1. Try to ensure database exists (managed hosts like Hostinger pre-create the DB and disallow CREATE DATABASE)
+    try {
+      const rootConn = await mysql.createConnection({
+        host: config.host,
+        port: config.port,
+        user: config.user,
+        password: config.password,
+      });
 
-    console.log(`1. Ensuring database "${config.database}" exists...`);
-    await rootConn.query(
-      `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-    );
-    await rootConn.end();
-    console.log('✓ Database confirmed.');
+      console.log(`1. Ensuring database "${config.database}" exists...`);
+      await rootConn.query(
+        `CREATE DATABASE IF NOT EXISTS \`${config.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      );
+      await rootConn.end();
+      console.log('✓ Database confirmed.');
+    } catch (rootErr) {
+      console.log(`1. Skipping CREATE DATABASE (${rootErr.code || rootErr.message}); connecting directly to "${config.database}"...`);
+    }
 
     // 2. Connect to database and create tables
     console.log('2. Creating tables & indexes...');
@@ -387,8 +391,9 @@ async function main() {
           }
         }
 
-        // Bookings
-        if (seed.bookings) {
+        // Bookings & Maintenance (only seeded when explicitly requested via --with-demo)
+        const withDemo = process.argv.includes('--with-demo');
+        if (withDemo && seed.bookings) {
           for (const b of seed.bookings) {
             await dbConn.execute(
               `INSERT IGNORE INTO vf_bookings (
@@ -422,7 +427,7 @@ async function main() {
         }
 
         // Maintenance
-        if (seed.maintenance) {
+        if (withDemo && seed.maintenance) {
           for (const m of seed.maintenance) {
             await dbConn.execute(
               `INSERT IGNORE INTO vf_maintenance (id, hall_id, slot_id, start_date, end_date, description, status, created_by, created_at)

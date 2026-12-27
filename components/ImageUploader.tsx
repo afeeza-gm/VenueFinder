@@ -11,6 +11,7 @@ import {
   Link2,
   Sparkles,
 } from 'lucide-react';
+import { formatImageUrl } from '@/lib/venue-utils';
 
 interface ImageUploaderProps {
   value: string;
@@ -224,8 +225,9 @@ export default function ImageUploader({
         <div className="relative rounded-2xl overflow-hidden border border-[#E5E5EA] bg-[#1D1D1F] group">
           <div className="aspect-video sm:aspect-21/9 w-full relative">
             <img
-              src={value}
+              src={formatImageUrl(value)}
               alt="Venue preview"
+              referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
               onError={() => setError('Could not load image from this URL. Please verify the link or upload a new photo.')}
             />
